@@ -1,4 +1,4 @@
-<img src="docs/hero.png" alt="İlmek: a hand-knitted marketplace. Left: the logo, the title, a short description and three facts, 160 products, 8 categories and 72 checks. Right: the real home page in its light theme, with the hero card, the announcement strip and the category cards." width="100%">
+<img src="docs/hero.png" alt="İlmek: a hand-knitted marketplace. Left: the logo, the title, a short description and three facts, 160 products, 8 categories and 99 checks. Right: the real home page in its light theme, with the hero card, the announcement strip and the category cards." width="100%">
 
 <p align="center">
   <a href="#demo">Demo</a> ·
@@ -13,7 +13,7 @@
 
 It is my term project for MYAZ470 Internet and Web Programming, built with the course stack.
 
-**Built with:** Node.js · Express 5 · EJS · Sequelize + SQLite · express-session · bcrypt · csurf · multer · slugify · Bootstrap 5.
+**Built with:** Node.js · Express 5 · EJS · Sequelize + SQLite · express-session · bcrypt · csurf · helmet · multer · slugify · Bootstrap 5.
 
 ## Demo
 
@@ -35,10 +35,13 @@ It is my term project for MYAZ470 Internet and Web Programming, built with the c
   <tr><td><b>Shop without an account</b></td><td>The cart lives in the browser (<code>localStorage</code>), so guests can fill it and check out. They type their address and card at checkout and can look up the order later with its number and e-mail.</td></tr>
   <tr><td><b>Members check out faster</b></td><td>A member's name, phone and address are saved on the first purchase; after that, checkout asks only for the card.</td></tr>
   <tr><td><b>Knitters run a shop</b></td><td>Every member can list products with a photo, yarn type and knitting time. New and edited products wait for admin approval. Orders move from preparing to shipped to delivered.</td></tr>
+  <tr><td><b>Talk to the knitter</b></td><td>Each order line has its own conversation between buyer and knitter ("Can the sleeves be longer?"). Unread messages show as a badge in the menu and are marked read when opened.</td></tr>
   <tr><td><b>Honest reviews</b></td><td>Only a member who received the product can rate it (1–5) and write a review. The average is kept on the product.</td></tr>
   <tr><td><b>Find things</b></td><td>8 categories with 20 products each, search, yarn filters, a price range, sorting, 24 products per page and same-category suggestions on each product page.</td></tr>
   <tr><td><b>Gallery</b></td><td>27 workshop photos in 4 albums. A photo can link to the knitter's shop. Open one large and step through with arrows, no JavaScript.</td></tr>
   <tr><td><b>Admin panel</b></td><td>Approve products, manage categories, announcements, FAQ and gallery, see all orders and users, total sales and orders by status.</td></tr>
+  <tr><td><b>Security</b></td><td>Five wrong passwords lock that login for 10 minutes. Security headers with <code>helmet</code> (Content-Security-Policy, no framing). An audit log records every admin action and every sign-in, successful or not, with time and address.</td></tr>
+  <tr><td><b>Forgot password</b></td><td>A random, single-use reset link valid for 30 minutes. Only its SHA-256 hash is stored. The e-mail is a mock: it lands in an admin "test mailbox" and the server console.</td></tr>
   <tr><td><b>Site info</b></td><td>Visitor counter, online users, announcements, FAQ, an HTML site map and <code>sitemap.xml</code>.</td></tr>
   <tr><td><b>Light and dark</b></td><td>A sun/moon button in the menu. It follows the computer's setting until you choose, then remembers your choice.</td></tr>
 </table>
@@ -67,11 +70,14 @@ The project follows the course's MVC layout:
 | Images in a folder, URLs in the database | A course rule. `express.static` serves `/img/...`; deleting a gallery photo deletes its uploaded file too. |
 | SQLite instead of MySQL | No database server to install; the Sequelize code is the same. |
 | Sessions in the database | Logins survive a server restart (`connect-session-sequelize`). |
+| Reset links stored as a hash | If the database leaked, the stored SHA-256 values could not be turned back into working links. |
+| Same answer for every reset request | "If an account exists, we sent a link": nobody can probe which usernames exist. |
+| Login lock and online count in memory | Simple and fast; they reset on restart, which is acceptable for a course project. |
 | Dark theme from CSS variables | Every colour is a variable; `[data-tema="koyu"]` swaps them, so pages needed no changes. |
 
 <p align="center"><img src="docs/test.png" alt="Fig. 4: real output of npm test: the last checks, gallery albums, admin upload and file deletion, all OK, and the line Bütün kontroller geçti." width="100%"></p>
 
-<p align="center"><sub><b>Fig. 4</b> · Real <code>npm test</code> output on a fresh database: 72 checks passed. The full log is in <a href="docs/kaynak/test.txt"><code>docs/kaynak/test.txt</code></a>.</sub></p>
+<p align="center"><sub><b>Fig. 4</b> · Real <code>npm test</code> output on a fresh database: 99 checks passed. The full log is in <a href="docs/kaynak/test.txt"><code>docs/kaynak/test.txt</code></a>.</sub></p>
 
 ## Course requirements
 
@@ -132,6 +138,8 @@ README figures: `sh tools/ekran-goruntuleri.sh` takes the screenshots, `sh tools
 ## Known limits
 
 - The payment is a mock: card details are only checked for format.
+- E-mail is a mock too: reset links go to the admin test mailbox and the server console.
+- The login lock lives in server memory and is cleared on restart.
 - No e-mails are sent; guests find their order with its number and e-mail.
 - The online count lives in server memory and resets on restart.
 - Changing a model needs a fresh database (`db.sync()` without `alter`).
@@ -150,7 +158,7 @@ README figures: `sh tools/ekran-goruntuleri.sh` takes the screenshots, `sh tools
 
 MYAZ470 İnternet ve Web Programlama dersinin dönem projesi; dersteki teknolojilerle yapıldı.
 
-**Teknoloji:** Node.js · Express 5 · EJS · Sequelize + SQLite · express-session · bcrypt · csurf · multer · slugify · Bootstrap 5.
+**Teknoloji:** Node.js · Express 5 · EJS · Sequelize + SQLite · express-session · bcrypt · csurf · helmet · multer · slugify · Bootstrap 5.
 
 ### Demo
 
@@ -162,9 +170,12 @@ MYAZ470 İnternet ve Web Programlama dersinin dönem projesi; dersteki teknoloji
   <tr><td><b>Üye olmadan alışveriş</b></td><td>Sepet tarayıcıda (<code>localStorage</code>) durur, misafir de sepet doldurup ödeme yapabilir. Adresini ve kartını ödemede yazar, siparişini sonra numarası ve e-postasıyla sorgular.</td></tr>
   <tr><td><b>Üyeye hızlı ödeme</b></td><td>Üyenin adı, telefonu ve adresi ilk alışverişte kaydedilir; sonraki alışverişlerde sadece kart sorulur.</td></tr>
   <tr><td><b>Örgücünün mağazası</b></td><td>Her üye fotoğraf, iplik türü ve örülme süresiyle ürün ekleyebilir. Yeni ve düzenlenen ürünler admin onayı bekler. Siparişler hazırlanıyor → kargoda → teslim edildi diye ilerler.</td></tr>
+  <tr><td><b>Örgücüyle yazışma</b></td><td>Her sipariş satırının altında alıcı ile örgücü yazışır ("Kolları biraz uzun olabilir mi?"). Okunmamış mesajlar menüde rozet olarak görünür, açılınca okundu olur.</td></tr>
   <tr><td><b>Gerçek yorumlar</b></td><td>Sadece ürünü teslim almış üye 1–5 puan verip yorum yazabilir. Ortalama puan üründe tutulur.</td></tr>
   <tr><td><b>Arama ve süzme</b></td><td>Her birinde 20 ürün olan 8 kategori, arama, iplik süzgeci, fiyat aralığı, sıralama, sayfa başına 24 ürün ve her ürün sayfasında aynı kategoriden öneriler.</td></tr>
   <tr><td><b>Galeri</b></td><td>4 albümde 27 atölye fotoğrafı. Fotoğraf örgücünün mağazasına bağlanabilir. Büyütüp oklarla gezilir, JavaScript yok.</td></tr>
+  <tr><td><b>Güvenlik</b></td><td>5 yanlış şifreden sonra o giriş 10 dakika kilitlenir. <code>helmet</code> ile güvenlik başlıkları (Content-Security-Policy, başka sitede çerçeveye alınamama). İşlem kaydı, her admin işlemini ve başarılı ya da hatalı her girişi zaman ve adresle tutar.</td></tr>
+  <tr><td><b>Şifremi unuttum</b></td><td>30 dakika geçerli, tek kullanımlık, rastgele bir bağlantı. Veritabanında sadece SHA-256 özeti durur. E-posta sahte: admin panelindeki "deneme posta kutusu"na ve sunucu konsoluna düşer.</td></tr>
   <tr><td><b>Admin paneli</b></td><td>Ürün onayı; kategori, duyuru, S.S.S. ve galeri yönetimi; bütün siparişler ve kullanıcılar, toplam satış ve duruma göre siparişler.</td></tr>
   <tr><td><b>Site bilgileri</b></td><td>Ziyaretçi sayacı, çevrimiçi sayısı, duyurular, S.S.S., HTML site haritası ve <code>sitemap.xml</code>.</td></tr>
   <tr><td><b>Açık ve koyu tema</b></td><td>Menüde ay/güneş düğmesi. Seçim yapılana kadar bilgisayarın ayarına uyar, sonra seçimi hatırlar.</td></tr>
@@ -181,9 +192,12 @@ Dersteki MVC yapısı: `models/` tablolar, `routes/` adresler, `controller/` her
 | Resimler klasörde, veritabanında adresi | Hocanın kuralı. `express.static` `/img/...` adresinden sunar; galeriden silinen fotoğrafın yüklenen dosyası da silinir. |
 | MySQL yerine SQLite | Veritabanı sunucusu kurmak gerekmez; Sequelize kodu aynı. |
 | Oturumlar veritabanında | Sunucu yeniden başlasa da giriş düşmez (`connect-session-sequelize`). |
+| Sıfırlama bağlantısı özet olarak saklanır | Veritabanı ele geçirilse bile saklanan SHA-256 değerlerinden çalışan bağlantı üretilemez. |
+| Her sıfırlama isteğine aynı cevap | "Hesap varsa bağlantı gönderdik": hangi kullanıcı adlarının var olduğu buradan anlaşılamaz. |
+| Giriş kilidi ve online sayısı hafızada | Basit ve hızlı; sunucu yeniden başlayınca sıfırlanır, ders projesi için yeterli. |
 | Koyu tema CSS değişkenlerinden | Bütün renkler değişken; `[data-tema="koyu"]` onları değiştirir, sayfalara dokunmak gerekmedi. |
 
-Şekil 4: boş veritabanında gerçek `npm test` çıktısı, 72 kontrolün hepsi geçti.
+Şekil 4: boş veritabanında gerçek `npm test` çıktısı, 99 kontrolün hepsi geçti.
 
 ### Ders kriterleri
 
@@ -217,6 +231,8 @@ README görselleri: `sh tools/ekran-goruntuleri.sh` ekran görüntülerini alır
 ### Bilinen sınırlar
 
 - Ödeme sahte: kart bilgilerinin sadece biçimi kontrol edilir.
+- E-posta da sahte: sıfırlama bağlantıları admin deneme posta kutusuna ve sunucu konsoluna düşer.
+- Giriş kilidi sunucunun hafızasında tutulur, yeniden başlatınca sıfırlanır.
 - E-posta gönderilmez; misafir siparişini numarası ve e-postasıyla bulur.
 - Çevrimiçi sayısı sunucunun hafızasında tutulur, yeniden başlatınca sıfırlanır.
 - Bir modeli değiştirmek boş veritabanı ister (`alter` olmadan `db.sync()`).

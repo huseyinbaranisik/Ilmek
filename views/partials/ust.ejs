@@ -54,10 +54,12 @@
               <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <span class="avatar kucuk-avatar"><%= kullanici.ad[0].toUpperCase() %></span> <%= kullanici.ad %>
                 <% if (yeniSiparis) { %><span class="rozet sari-rozet" title="Kargoya verilecek sipariş"><%= yeniSiparis %></span><% } %>
+                <% if (okunmamisMesaj) { %><span class="rozet kiremit-rozet" title="Okunmamış mesaj"><i class="bi bi-chat-dots"></i> <%= okunmamisMesaj %></span><% } %>
               </a>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><h6 class="dropdown-header">Alışveriş</h6></li>
                 <li><a class="dropdown-item" href="/hesap/siparislerim"><i class="bi bi-box-seam"></i> Siparişlerim</a></li>
+                <li><a class="dropdown-item" href="/hesap/mesajlar"><i class="bi bi-chat-dots"></i> Mesajlarım <% if (okunmamisMesaj) { %><span class="rozet kiremit-rozet"><%= okunmamisMesaj %></span><% } %></a></li>
                 <li><a class="dropdown-item" href="/hesap/favorilerim"><i class="bi bi-heart"></i> Favorilerim</a></li>
                 <li><a class="dropdown-item" href="/hesap/bilgilerim"><i class="bi bi-person-vcard"></i> Hesap bilgilerim</a></li>
                 <li><hr class="dropdown-divider"></li>

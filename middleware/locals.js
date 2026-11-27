@@ -6,6 +6,8 @@ const Sayac = require("../models/sayac");
 const Kullanici = require("../models/kullanici");
 const Kategori = require("../models/kategori");
 const Siparis = require("../models/siparis");
+const Mesaj = require("../models/mesaj");
+const { Op } = require("sequelize");
 const { sonGorulme, onlineSayisi } = require("../helpers/canli");
 
 module.exports = async (req, res, next) => {
@@ -24,6 +26,7 @@ module.exports = async (req, res, next) => {
     res.locals.kullanici = null;     // misafirse null kalır
     res.locals.favoriIdler = [];     // favorilediği ürünlerin id'leri (kalpleri dolu göstermek için)
     res.locals.yeniSiparis = 0;      // satıcının kargoya vermesi gereken sipariş sayısı (menüde rozet)
+    res.locals.okunmamisMesaj = 0;   // bana gelen, henüz okumadığım mesaj sayısı (menüde rozet)
 
     if (req.session.isAuth) {
       res.locals.kullanici = req.session.kullanici;
@@ -32,6 +35,11 @@ module.exports = async (req, res, next) => {
         const favoriler = await ben.getFavoriler();
         for (const urun of favoriler) res.locals.favoriIdler.push(urun.id);
         res.locals.yeniSiparis = await Siparis.count({ where: { saticiId: ben.id, durum: "hazirlaniyor" } });
+        // Okunmamış mesajlar: alıcısı ya da satıcısı olduğum siparişlerde, başkasının yazdığı, okunmamış
+        res.locals.okunmamisMesaj = await Mesaj.count({
+          where: { okundu: false, gonderenId: { [Op.ne]: ben.id } },
+          include: { model: Siparis, where: { [Op.or]: [{ aliciId: ben.id }, { saticiId: ben.id }] } },
+        });
       }
     }
 
@@ -44,6 +52,9 @@ module.exports = async (req, res, next) => {
     // EJS'te kullanılan küçük yardımcı fonksiyonlar
     res.locals.tarihYaz = function (tarih) {          // "26 Kasım 2026"
       return new Date(tarih).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+    };
+    res.locals.saatYaz = function (tarih) {           // "27 Kasım 2026 14:05"
+      return new Date(tarih).toLocaleString("tr-TR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
     };
     res.locals.tl = function (sayi) {                 // 1250 -> "1.250 ₺"
       return sayi.toLocaleString("tr-TR") + " ₺";

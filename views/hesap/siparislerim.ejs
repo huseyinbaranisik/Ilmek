@@ -26,9 +26,13 @@
           <% adimlar.forEach((a, i) => { %><li class="<%= i <= adimlar.indexOf(s.durum) ? 'tamam' : '' %>"><%= DURUMLAR[a].ad %></li><% }) %>
         </ol>
       </div>
-      <% if (s.durum == 'teslim') { %>
-        <a href="/urun/<%= s.urun.slug %>#yorumlar" class="btn-cizgi kucuk-btn"><i class="bi bi-star"></i> <%= yorumlananlar.includes(s.urunId) ? 'Yorumunu düzenle' : 'Yorum yaz' %></a>
-      <% } %>
+      <div class="d-flex flex-column gap-2 align-items-stretch">
+        <!-- Örgücüyle bu sipariş hakkında yazış; okunmamış mesaj varsa sayısı -->
+        <a href="/hesap/siparis/<%= s.id %>/mesajlar" class="btn-cizgi kucuk-btn"><i class="bi bi-chat-dots"></i> Mesaj<% if (okunmamislar[s.id]) { %> <span class="rozet kiremit-rozet"><%= okunmamislar[s.id] %></span><% } %></a>
+        <% if (s.durum == 'teslim') { %>
+          <a href="/urun/<%= s.urun.slug %>#yorumlar" class="btn-cizgi kucuk-btn"><i class="bi bi-star"></i> <%= yorumlananlar.includes(s.urunId) ? 'Yorumunu düzenle' : 'Yorum yaz' %></a>
+        <% } %>
+      </div>
     </div>
   <% }) %>
 </div>

@@ -17,6 +17,11 @@ const Kullanici = db.define("kullanici", {
   magazaAdi: { type: DataTypes.STRING(60) },
   hakkinda:  { type: DataTypes.TEXT },
   sehir:     { type: DataTypes.STRING(40) },
+
+  // Şifremi unuttum: bağlantıdaki kodun kendisi değil, SHA-256 özeti saklanır.
+  // Veritabanı ele geçirilse bile bu özetten bağlantı üretilemez. 30 dakika geçerli, tek kullanımlık.
+  sifirlamaKodu:  { type: DataTypes.STRING(64) },
+  sifirlamaBitis: { type: DataTypes.DATE },
 }, { timestamps: true }); // createdAt = üyelik tarihi
 
 module.exports = Kullanici;

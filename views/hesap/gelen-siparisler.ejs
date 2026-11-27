@@ -24,6 +24,11 @@
         <div class="kucuk"><i class="bi bi-geo-alt"></i> <%= s.adres %></div>
         <% if (s.aliciNotu) { %><div class="kucuk mt-1 not-kutusu"><i class="bi bi-chat-left-text"></i> <%= s.aliciNotu %></div><% } %>
       </div>
+      <div class="d-flex flex-column gap-2 align-items-stretch">
+      <!-- Üye siparişiyse alıcıyla yazışma (misafirin hesabı yok) -->
+      <% if (s.aliciId) { %>
+        <a href="/hesap/siparis/<%= s.id %>/mesajlar" class="btn-cizgi kucuk-btn"><i class="bi bi-chat-dots"></i> Mesaj<% if (okunmamislar[s.id]) { %> <span class="rozet kiremit-rozet"><%= okunmamislar[s.id] %></span><% } %></a>
+      <% } %>
       <!-- Sıradaki adım için tek düğme -->
       <% if (s.durum == 'hazirlaniyor' || s.durum == 'kargoda') { %>
         <form action="/hesap/siparis/<%= s.id %>/durum" method="post">
@@ -37,6 +42,7 @@
           <% } %>
         </form>
       <% } %>
+      </div>
     </div>
   <% }) %>
 </div>

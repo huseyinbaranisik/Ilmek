@@ -1,0 +1,29 @@
+<%- include('../partials/ust', { sayfaBaslik: 'Mesajlarım' }) %>
+<div class="sayfa-ust">
+  <div>
+    <h1>Mesajlarım</h1>
+    <p class="soluk mb-0">Siparişlerin hakkında örgücülerle ve alıcılarla yazışmaların.</p>
+  </div>
+</div>
+
+<div class="liste">
+  <% konusmalar.forEach(k => { %>
+    <a href="/hesap/siparis/<%= k.siparis.id %>/mesajlar" class="satir <%= k.okunmamis ? 'yeni' : '' %>">
+      <img src="<%= k.siparis.urun.resim %>" alt="" class="mini-resim">
+      <div class="flex-grow-1 min-w-0">
+        <div class="satir-baslik"><%= k.siparis.urun.baslik %>
+          <span class="soluk kucuk">· <%= k.benAliciyim ? 'aldığın' : 'sattığın' %> · <%= k.karsiTaraf ? (k.karsiTaraf.magazaAdi || k.karsiTaraf.kullaniciAdi) : 'misafir' %></span>
+        </div>
+        <div class="soluk kucuk text-truncate"><%= k.son.gonderenId === kullanici.id ? 'Sen: ' : '' %><%= k.son.metin %></div>
+      </div>
+      <div class="text-end">
+        <div class="soluk kucuk text-nowrap"><%= tarihYaz(k.son.createdAt) %></div>
+        <% if (k.okunmamis) { %><span class="rozet kiremit-rozet"><%= k.okunmamis %> yeni</span><% } %>
+      </div>
+    </a>
+  <% }) %>
+</div>
+<% if (konusmalar.length === 0) { %>
+  <div class="bos-durum"><i class="bi bi-chat-dots"></i><p>Henüz mesajın yok. Siparişlerinin yanındaki "Mesaj" düğmesiyle örgücüye yazabilirsin.</p><a href="/hesap/siparislerim" class="btn-turuncu">Siparişlerim</a></div>
+<% } %>
+<%- include('../partials/alt') %>

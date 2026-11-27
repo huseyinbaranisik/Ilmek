@@ -1,0 +1,21 @@
+<%- include('../partials/ust', { sayfaBaslik: 'Posta kutusu · Admin' }) %>
+<%- include('../partials/admin-menu') %>
+
+<div class="bilgi uyari"><i class="bi bi-info-circle"></i> Ders projesi: e-postalar gerçekten gönderilmez. Sitenin gönderdiği son 20 e-posta burada görünür (ve sunucu konsoluna yazılır). Gerçek bir sitede bu sayfa olmaz, e-posta alıcıya gider.</div>
+
+<div class="d-grid gap-3">
+  <% epostalar.forEach(e => { %>
+    <div class="kutu">
+      <div class="d-flex justify-content-between flex-wrap gap-2">
+        <div><b><%= e.konu %></b> <span class="soluk kucuk">→ <%= e.kime %></span></div>
+        <span class="soluk kucuk"><%= saatYaz(e.zaman) %></span>
+      </div>
+      <!-- Bağlantıyı tıklanabilir yap; metnin geri kalanı kaçırılarak (<%= %>) yazılır -->
+      <pre class="eposta-metin"><% e.metin.split(/(https?:\/\/\S+)/).forEach(p => { %><% if (/^https?:\/\//.test(p)) { %><a href="<%= p %>" class="turuncu"><%= p %></a><% } else { %><%= p %><% } %><% }) %></pre>
+    </div>
+  <% }) %>
+</div>
+<% if (epostalar.length === 0) { %>
+  <div class="bos-durum"><i class="bi bi-envelope"></i><p>Henüz e-posta gönderilmedi. "Şifremi unuttum" sayfasından deneyebilirsin.</p></div>
+<% } %>
+<%- include('../partials/alt') %>

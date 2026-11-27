@@ -1,0 +1,18 @@
+<%- include('partials/ust', { sayfaBaslik: 'Yeni şifre' }) %>
+<div class="kutu form-kutu">
+  <img src="/img/logo.svg" alt="" class="form-logo">
+  <h1 class="fs-4 text-center mb-3">Yeni şifre</h1>
+  <% if (!gecerli) { %>
+    <div class="bilgi hata"><i class="bi bi-exclamation-circle"></i> Bu bağlantı geçersiz ya da süresi dolmuş. Bağlantılar 30 dakika geçerli ve tek kullanımlık.</div>
+    <a href="/auth/sifremi-unuttum" class="btn-turuncu w-100 text-center">Yeni bağlantı iste</a>
+  <% } else { %>
+    <% if (hata) { %><div class="bilgi hata"><%= hata %></div><% } %>
+    <form action="/auth/sifre-yenile/<%= kod %>" method="post" class="d-grid gap-2">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input name="sifre" type="password" class="giris-kutu" placeholder="Yeni şifre (en az 6 karakter)" required minlength="6" autocomplete="new-password">
+      <input name="sifre2" type="password" class="giris-kutu" placeholder="Yeni şifre (tekrar)" required minlength="6" autocomplete="new-password">
+      <button class="btn-turuncu buyuk mt-2">Şifremi yenile</button>
+    </form>
+  <% } %>
+</div>
+<%- include('partials/alt') %>

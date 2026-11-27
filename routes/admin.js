@@ -33,4 +33,7 @@ router.post("/galeri/:id/sil", adminController.galeriSil);
 
 router.get("/kullanicilar", adminController.kullanicilar);
 
+router.get("/kayitlar", adminController.kayitlar);   // işlem kaydı (?islem=giris-hatali)
+router.get("/eposta", adminController.epostalar);    // deneme posta kutusu (sahte e-postalar)
+
 module.exports = router;

@@ -1,0 +1,20 @@
+<%- include('partials/ust', { sayfaBaslik: 'Şifremi unuttum' }) %>
+<div class="kutu form-kutu">
+  <img src="/img/logo.svg" alt="" class="form-logo">
+  <h1 class="fs-4 text-center mb-3">Şifremi unuttum</h1>
+  <% if (gonderildi) { %>
+    <!-- Hesap olsun olmasın aynı mesaj: hangi kullanıcı adlarının var olduğu buradan anlaşılamaz -->
+    <div class="bilgi basari"><i class="bi bi-envelope-check"></i> Bu bilgiyle kayıtlı bir hesap varsa şifre yenileme bağlantısı gönderildi. Bağlantı 30 dakika geçerli.</div>
+    <p class="soluk kucuk">Ders projesi: gerçek e-posta gönderilmez. Bağlantı sunucu konsoluna yazılır ve admin panelindeki "Deneme posta kutusu"nda görünür.</p>
+    <a href="/auth/giris" class="btn-cizgi w-100 text-center">Girişe dön</a>
+  <% } else { %>
+    <p class="soluk kucuk">Kullanıcı adını ya da hesabında kayıtlı e-postanı yaz, şifreni yenilemen için bir bağlantı gönderelim.</p>
+    <form action="/auth/sifremi-unuttum" method="post" class="d-grid gap-2">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input name="kimlik" class="giris-kutu" placeholder="Kullanıcı adı ya da e-posta" required autocomplete="username">
+      <button class="btn-turuncu buyuk mt-2">Bağlantı gönder</button>
+    </form>
+    <p class="soluk kucuk text-center mt-3 mb-0"><a href="/auth/giris" class="turuncu">Girişe dön</a></p>
+  <% } %>
+</div>
+<%- include('partials/alt') %>

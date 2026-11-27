@@ -8,6 +8,8 @@ const Kategori = require("../models/kategori");
 const Kullanici = require("../models/kullanici");
 const Siparis = require("../models/siparis");
 const Yorum = require("../models/yorum");
+const Mesaj = require("../models/mesaj");
+const { Op } = require("sequelize");
 const { benzersizSlug } = require("../helpers/slugfield");
 const puanGuncelle = require("../helpers/puan");
 
@@ -141,7 +143,8 @@ exports.siparislerim = async (req, res, next) => {
     const yorumlar = await Yorum.findAll({ where: { kullaniciId: req.session.kullanici.id } });
     const yorumlananlar = [];
     for (const y of yorumlar) yorumlananlar.push(y.urunId);
-    res.render("hesap/siparislerim", { siparisler: siparisler, yorumlananlar: yorumlananlar });
+    const okunmamislar = await okunmamisSayilari(siparisler, req.session.kullanici.id);
+    res.render("hesap/siparislerim", { siparisler: siparisler, yorumlananlar: yorumlananlar, okunmamislar: okunmamislar });
   } catch (hata) {
     next(hata);
   }
@@ -155,7 +158,8 @@ exports.gelenSiparisler = async (req, res, next) => {
       include: Urun,
       order: [["createdAt", "DESC"]],
     });
-    res.render("hesap/gelen-siparisler", { siparisler: siparisler });
+    const okunmamislar = await okunmamisSayilari(siparisler, req.session.kullanici.id);
+    res.render("hesap/gelen-siparisler", { siparisler: siparisler, okunmamislar: okunmamislar });
   } catch (hata) {
     next(hata);
   }
@@ -180,6 +184,112 @@ exports.siparisDurum = async (req, res, next) => {
       req.session.mesaj = { tur: "basari", metin: "Sipariş durumu: " + Siparis.DURUMLAR[yeniDurum].ad };
     }
     res.redirect("/hesap/gelen-siparisler");
+  } catch (hata) {
+    next(hata);
+  }
+};
+
+// ================= MESAJLAR =================
+// Her sipariş satırının altında alıcı ile satıcı yazışabilir.
+// Misafir siparişinde alıcının hesabı olmadığı için mesajlaşma yok (satıcı telefonla ulaşır).
+
+// Sipariş listelerinde "Mesajlar (2)" yazmak için: { siparisId: okunmamış mesaj sayısı }
+async function okunmamisSayilari(siparisler, benimId) {
+  const idler = [];
+  for (const s of siparisler) idler.push(s.id);
+  const mesajlar = await Mesaj.findAll({
+    where: { siparisId: idler, okundu: false, gonderenId: { [Op.ne]: benimId } },   // siparisId: dizi -> IN (...)
+  });
+  const sayilar = {};
+  for (const m of mesajlar) sayilar[m.siparisId] = (sayilar[m.siparisId] || 0) + 1;
+  return sayilar;
+}
+
+// Bu siparişin yazışmasını açabilir mi? Sadece siparişin alıcısı ve satıcısı. Değilse null.
+async function konusmaSiparisi(req) {
+  const siparis = await Siparis.findByPk(req.params.id, {
+    include: [Urun, { model: Kullanici, as: "alici" }, { model: Kullanici, as: "satici" }],
+  });
+  if (!siparis) return null;
+  const benimId = req.session.kullanici.id;
+  if (siparis.aliciId != benimId && siparis.saticiId != benimId) return null;
+  return siparis;
+}
+
+// Mesaj kutusu: içinde mesaj olan bütün siparişlerim (alıcı ya da satıcı olarak), en son yazılan en üstte
+exports.mesajKutusu = async (req, res, next) => {
+  try {
+    const benimId = req.session.kullanici.id;
+    const siparisler = await Siparis.findAll({
+      where: { [Op.or]: [{ aliciId: benimId }, { saticiId: benimId }] },
+      include: [
+        Urun,
+        { model: Kullanici, as: "alici" },
+        { model: Kullanici, as: "satici" },
+        { model: Mesaj, required: true },   // required: true -> sadece mesajı olan siparişler (INNER JOIN)
+      ],
+    });
+    const konusmalar = [];
+    for (const s of siparisler) {
+      // Mesajları zamana göre sırala, sonuncusunu ve okunmamışları bul
+      s.mesajlar.sort((a, b) => a.createdAt - b.createdAt);
+      const son = s.mesajlar[s.mesajlar.length - 1];
+      let okunmamis = 0;
+      for (const m of s.mesajlar) if (!m.okundu && m.gonderenId != benimId) okunmamis++;
+      const karsiTaraf = s.aliciId == benimId ? s.satici : s.alici;
+      konusmalar.push({ siparis: s, son: son, okunmamis: okunmamis, karsiTaraf: karsiTaraf, benAliciyim: s.aliciId == benimId });
+    }
+    konusmalar.sort((a, b) => b.son.createdAt - a.son.createdAt);
+    res.render("hesap/mesaj-kutusu", { konusmalar: konusmalar });
+  } catch (hata) {
+    next(hata);
+  }
+};
+
+// Bir siparişin yazışması
+exports.mesajlar = async (req, res, next) => {
+  try {
+    const siparis = await konusmaSiparisi(req);
+    if (!siparis) return next();   // başkasının siparişi ya da yok -> 404
+    const benimId = req.session.kullanici.id;
+
+    // Karşı tarafın yazdığı okunmamış mesajları "okundu" yap (rozet sayısı düşer)
+    await Mesaj.update(
+      { okundu: true },
+      { where: { siparisId: siparis.id, okundu: false, gonderenId: { [Op.ne]: benimId } } }
+    );
+    const mesajlar = await Mesaj.findAll({
+      where: { siparisId: siparis.id },
+      include: { model: Kullanici, as: "gonderen" },
+      order: [["createdAt", "ASC"]],   // eskiden yeniye, sohbet gibi
+    });
+    const benAliciyim = siparis.aliciId == benimId;
+    res.render("hesap/mesajlar", {
+      siparis: siparis,
+      mesajlar: mesajlar,
+      benAliciyim: benAliciyim,
+      karsiTaraf: benAliciyim ? siparis.satici : siparis.alici,   // misafir siparişinde alici null
+    });
+  } catch (hata) {
+    next(hata);
+  }
+};
+
+exports.mesajGonder = async (req, res, next) => {
+  try {
+    const siparis = await konusmaSiparisi(req);
+    if (!siparis) return next();
+    if (!siparis.aliciId) {
+      req.session.mesaj = { tur: "hata", metin: "Misafir siparişlerinde mesajlaşma yok, alıcıya telefonla ulaşabilirsin." };
+      return res.redirect("/hesap/siparis/" + siparis.id + "/mesajlar");
+    }
+    const metin = (req.body.metin || "").trim();
+    if (metin.length < 1 || metin.length > 1000) {
+      req.session.mesaj = { tur: "hata", metin: "Mesaj 1-1000 karakter olmalı." };
+    } else {
+      await Mesaj.create({ metin: metin, siparisId: siparis.id, gonderenId: req.session.kullanici.id });
+    }
+    res.redirect("/hesap/siparis/" + siparis.id + "/mesajlar#son");
   } catch (hata) {
     next(hata);
   }

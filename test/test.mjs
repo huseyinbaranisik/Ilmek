@@ -250,5 +250,77 @@ const gId = (await a.istek('/admin/galeri')).metin.match(/\/admin\/galeri\/(\d+)
 await a.form('/admin/galeri/' + gId + '/sil', {}, tk);
 sonuc('galeri: silinince dosya da silindi (404)', !(await m.istek('/galeri')).metin.includes('Test kare') && (await m.istek(yuklenen)).durum === 404);
 
+// ================= GÜVENLİK =================
+r = await fetch(B + '/');
+sonuc('güvenlik başlıkları (helmet): CSP var, X-Powered-By yok', !!r.headers.get('content-security-policy') && !r.headers.get('x-powered-by') && r.headers.get('x-frame-options') === 'SAMEORIGIN');
+
+// Giriş deneme sınırı: gul'e 5 yanlış şifre -> doğru şifre bile 10 dakika kabul edilmez
+const kilit = istemci();
+let kilitMetin = '';
+for (let i = 1; i <= 5; i++) kilitMetin = (await kilit.giris('gul', 'yanlis' + i)).metin;
+const ucuncu = (await istemci().giris('gul', '123456')).metin;
+sonuc('5 yanlış denemeden sonra giriş kilitlendi', kilitMetin.includes('Çok fazla hatalı deneme'));
+sonuc('kilitliyken doğru şifre de kabul edilmez', ucuncu.includes('Çok fazla hatalı deneme') && ucuncu.includes('dakika sonra'));
+r = await istemci().giris('elif', 'yanlis1'); await istemci().giris('elif', 'yanlis2'); r = await istemci().giris('elif', 'yanlis3');
+sonuc('kalan deneme hakkı yazıyor', r.metin.includes('2 deneme hakkın kaldı'));
+r = await istemci().giris('elif', '123456');
+sonuc('doğru girişte sayaç sıfırlanıyor', r.durum === 302);
+
+// İşlem kaydı: admin yaptığı onayı ve kilitlenen girişi görüyor
+sayfa = (await a.istek('/admin/kayitlar')).metin;
+sonuc('işlem kaydında ürün onayı ve kilitlenen giriş', sayfa.includes('Ürün onayı') && sayfa.includes('Giriş kilitlendi') && sayfa.includes('Kullanıcı adı: gul'));
+sayfa = (await a.istek('/admin/kayitlar?islem=urun-onay')).metin;
+sonuc('işlem kaydı süzgeci (?islem=urun-onay)', sayfa.includes('Ürün onayı') && !sayfa.includes('Kullanıcı adı: gul'));
+sonuc('üye işlem kaydını göremez (403)', (await u.istek('/admin/kayitlar')).durum === 403);
+
+// ================= ŞİFREMİ UNUTTUM =================
+const sf = istemci();
+tk = await sf.token('/auth/sifremi-unuttum');
+r = await sf.form('/auth/sifremi-unuttum', { kimlik: 'boyle_biri_yok' }, tk);
+const yokCevap = r.metin.includes('kayıtlı bir hesap varsa');
+r = await sf.form('/auth/sifremi-unuttum', { kimlik: 'CAN@ornek.com' }, tk);   // e-postayla, büyük harfle
+sonuc('şifremi unuttum: hesap olsun olmasın aynı cevap', yokCevap && r.metin.includes('kayıtlı bir hesap varsa'));
+sayfa = (await a.istek('/admin/eposta')).metin;
+const sifirlamaAdresi = (sayfa.match(/https?:\/\/[^"<\s]+(\/auth\/sifre-yenile\/[0-9a-f]{64})/) || [])[1];
+sonuc('sıfırlama bağlantısı posta kutusuna düştü (64 karakterlik kod)', !!sifirlamaAdresi, sifirlamaAdresi ? '' : 'bağlantı yok');
+sonuc('yanlış kod -> geçersiz bağlantı', (await sf.istek('/auth/sifre-yenile/' + 'a'.repeat(64))).metin.includes('geçersiz ya da süresi dolmuş'));
+tk = await sf.token(sifirlamaAdresi);
+r = await sf.form(sifirlamaAdresi, { sifre: 'yeniSifre1', sifre2: 'baskaSifre' }, tk);
+sonuc('iki şifre aynı değilse kaydedilmez', r.metin.includes('İki şifre aynı değil'));
+r = await sf.form(sifirlamaAdresi, { sifre: 'yeniSifre1', sifre2: 'yeniSifre1' }, tk);
+sonuc('şifre yenilendi -> girişe', r.durum === 302 && r.yer === '/auth/giris', r.yer);
+sonuc('bağlantı tek kullanımlık', (await sf.istek(sifirlamaAdresi)).metin.includes('geçersiz ya da süresi dolmuş'));
+sonuc('eski şifre artık çalışmıyor', (await istemci().giris('can', '123456')).durum === 200);
+const c = istemci();
+r = await c.giris('can', 'yeniSifre1');
+sonuc('yeni şifreyle giriş', r.durum === 302 && r.yer === '/', r.yer);
+
+// ================= MESAJLAR =================
+// Örnek veride Mehmet'in kargo mesajını can henüz okumadı
+sayfa = (await c.istek('/')).metin;
+sonuc('menüde okunmamış mesaj rozeti', sayfa.includes('title="Okunmamış mesaj"'));
+sayfa = (await c.istek('/hesap/mesajlar')).metin;
+const ayicikKonusma = (sayfa.match(/href="\/hesap\/siparis\/(\d+)\/mesajlar" class="satir yeni"[\s\S]*?Amigurumi Ayıcık/) || [])[1];
+sonuc('mesaj kutusunda okunmamış yazışma', !!ayicikKonusma && sayfa.includes('1 yeni'));
+sayfa = (await c.istek('/hesap/siparis/' + ayicikKonusma + '/mesajlar')).metin;
+sonuc('yazışma açılıyor (satıcının mesajı)', sayfa.includes('Kargo takip no'));
+sonuc('okununca rozet kayboluyor', !(await c.istek('/')).metin.includes('title="Okunmamış mesaj"'));
+tk = await c.token('/hesap/siparis/' + ayicikKonusma + '/mesajlar');
+r = await c.form('/hesap/siparis/' + ayicikKonusma + '/mesajlar', { metin: 'Teşekkürler, ulaşınca <b>haber</b> veririm.' }, tk);
+sayfa = (await c.istek('/hesap/siparis/' + ayicikKonusma + '/mesajlar')).metin;
+sonuc('mesaj gönderildi ve HTML kaçırıldı', r.durum === 302 && sayfa.includes('&lt;b&gt;haber&lt;/b&gt;') && sayfa.includes('iletildi'));
+const mh = istemci();
+await mh.giris('mehmet', '123456');
+sayfa = (await mh.istek('/')).metin;
+sonuc('satıcıya rozet düştü', sayfa.includes('title="Okunmamış mesaj"'));
+sonuc('satıcı mesajı görüyor', (await mh.istek('/hesap/siparis/' + ayicikKonusma + '/mesajlar')).metin.includes('ulaşınca'));
+sonuc('alıcının ekranında "okundu" oldu', (await c.istek('/hesap/siparis/' + ayicikKonusma + '/mesajlar')).metin.includes('okundu'));
+sonuc('başkasının yazışması açılmaz (404)', (await z.istek('/hesap/siparis/' + ayicikKonusma + '/mesajlar')).durum === 404);
+r = await m.istek('/hesap/siparis/' + ayicikKonusma + '/mesajlar');
+sonuc('misafir yazışmaya giremez -> girişe', r.durum === 302 && r.yer.startsWith('/auth/giris'));
+tk = await z.token('/');
+r = await z.form('/hesap/siparis/' + ayicikKonusma + '/mesajlar', { metin: 'araya giriyorum' }, tk);
+sonuc('başkası mesaj yazamaz', r.durum === 404 && !(await c.istek('/hesap/siparis/' + ayicikKonusma + '/mesajlar')).metin.includes('araya giriyorum'));
+
 console.log(hataSayisi ? '\n' + hataSayisi + ' kontrol başarısız' : '\nBütün kontroller geçti');
 process.exitCode = hataSayisi ? 1 : 0;

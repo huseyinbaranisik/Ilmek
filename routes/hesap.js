@@ -21,6 +21,11 @@ router.get("/siparislerim", hesapController.siparislerim);         // alıcı ol
 router.get("/gelen-siparisler", hesapController.gelenSiparisler);  // satıcı olarak bana gelenler
 router.post("/siparis/:id/durum", hesapController.siparisDurum);   // satıcı: kargoda, teslim
 
+// Mesajlar: siparişin alıcısı ve satıcısı arasında
+router.get("/mesajlar", hesapController.mesajKutusu);                   // bütün yazışmalarım
+router.get("/siparis/:id/mesajlar", hesapController.mesajlar);         // bir siparişin yazışması
+router.post("/siparis/:id/mesajlar", hesapController.mesajGonder);
+
 // Yorum (sadece teslim alınan ürüne)
 router.post("/yorum/:urunId", hesapController.yorumKaydet);
 router.post("/yorum/:id/sil", hesapController.yorumSil);

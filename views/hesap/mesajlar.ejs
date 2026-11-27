@@ -1,0 +1,44 @@
+<%- include('../partials/ust', { sayfaBaslik: 'Mesajlar · ' + siparis.urun.baslik }) %>
+<div class="sayfa-ust">
+  <div>
+    <a href="/hesap/mesajlar" class="soluk kucuk"><i class="bi bi-arrow-left"></i> Bütün mesajlar</a>
+    <h1>Mesajlar</h1>
+    <p class="soluk mb-0">
+      <% if (karsiTaraf) { %><%= benAliciyim ? 'Örgücü' : 'Alıcı' %>: <b><%= karsiTaraf.magazaAdi || karsiTaraf.kullaniciAdi %></b><% } %>
+    </p>
+  </div>
+</div>
+
+<!-- Hangi sipariş hakkında konuşuluyor -->
+<div class="siparis-kart mb-3">
+  <a href="/urun/<%= siparis.urun.slug %>"><img src="<%= siparis.urun.resim %>" alt="" class="mini-resim buyuk"></a>
+  <div class="flex-grow-1 min-w-0">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <a href="/urun/<%= siparis.urun.slug %>" class="fw-semibold"><%= siparis.urun.baslik %></a>
+      <%- include('../partials/durum', { d: siparis.durum }) %>
+    </div>
+    <div class="soluk kucuk"><%= siparis.siparisNo %> · <%= siparis.adet %> adet · <%= tl(siparis.toplam) %> · <%= tarihYaz(siparis.createdAt) %></div>
+    <% if (siparis.aliciNotu) { %><div class="kucuk mt-1 not-kutusu"><i class="bi bi-chat-left-text"></i> Sipariş notu: <%= siparis.aliciNotu %></div><% } %>
+  </div>
+</div>
+
+<div class="sohbet">
+  <% mesajlar.forEach((m, i) => { const benim = m.gonderenId === kullanici.id; %>
+    <div class="balon <%= benim ? 'benim' : '' %>" <%- i === mesajlar.length - 1 ? 'id="son"' : '' %>>
+      <div class="balon-metin"><%= m.metin %></div>
+      <div class="balon-alt"><%= benim ? 'Sen' : (m.gonderen.magazaAdi || m.gonderen.kullaniciAdi) %> · <%= saatYaz(m.createdAt) %><% if (benim) { %> · <%= m.okundu ? 'okundu' : 'iletildi' %><% } %></div>
+    </div>
+  <% }) %>
+  <% if (mesajlar.length === 0) { %><p class="soluk text-center my-3">Henüz mesaj yok. İlk mesajı sen yaz.</p><% } %>
+</div>
+
+<% if (siparis.aliciId) { %>
+  <form action="/hesap/siparis/<%= siparis.id %>/mesajlar" method="post" class="mesaj-formu">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <textarea name="metin" class="giris-kutu" rows="2" maxlength="1000" required placeholder="<%= benAliciyim ? 'Örgücüye bir şey sor: renk, beden, kargo...' : 'Alıcıya yaz' %>" aria-label="Mesaj"></textarea>
+    <button class="btn-turuncu"><i class="bi bi-send"></i> Gönder</button>
+  </form>
+<% } else { %>
+  <div class="bilgi uyari">Bu bir misafir siparişi; misafirin hesabı olmadığı için mesajlaşma yok. Alıcıya telefonla ulaşabilirsin: <%= siparis.telefon %></div>
+<% } %>
+<%- include('../partials/alt') %>

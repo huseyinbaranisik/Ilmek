@@ -355,6 +355,20 @@ details summary { cursor: pointer; font-weight: 600; }
 .siparis-kart { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; background: var(--kagit); border-radius: 16px; padding: 16px; box-shadow: var(--golge); }
 .siparis-kart.yeni { outline: 2px dashed var(--sari); outline-offset: -6px; }
 .not-kutusu { background: var(--zemin); border-radius: 8px; padding: 6px 10px; display: inline-block; }
+
+/* Mesajlaşma: sohbet balonları (benim mesajlarım sağda, karşı tarafınki solda) */
+.sohbet { display: flex; flex-direction: column; gap: 10px; background: var(--kagit); border-radius: 16px; padding: 18px; box-shadow: var(--golge); margin-bottom: 14px; }
+.balon { max-width: 78%; align-self: flex-start; }
+.balon.benim { align-self: flex-end; text-align: right; }
+.balon-metin { display: inline-block; text-align: left; white-space: pre-wrap; word-break: break-word; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: var(--zemin); }
+.balon.benim .balon-metin { background: var(--turuncu); color: #fff; border-radius: 16px 16px 4px 16px; }
+.balon-alt { font-size: 12px; color: var(--soluk); margin-top: 3px; }
+.mesaj-formu { display: flex; gap: 10px; align-items: flex-end; }
+.mesaj-formu textarea { flex: 1; resize: vertical; }
+.satir.yeni { outline: 2px dashed var(--turuncu); outline-offset: -5px; }
+a.satir:hover { color: inherit; transform: translateY(-1px); }
+/* Admin: deneme posta kutusundaki e-posta metni */
+.eposta-metin { white-space: pre-wrap; word-break: break-all; font-family: inherit; font-size: 14px; margin: 10px 0 0; background: var(--zemin); border-radius: 10px; padding: 12px; }
 /* Sipariş adımları: tamamlananlar kiremit rengi */
 .adimlar { display: flex; list-style: none; padding: 0; margin: 10px 0 0; counter-reset: adim; }
 .adimlar li { flex: 1; position: relative; font-size: 12px; color: var(--soluk); padding-top: 22px; text-align: center; counter-increment: adim; }

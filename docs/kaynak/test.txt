@@ -31,16 +31,16 @@ OK   süresi geçmiş kart reddedildi
 OK   stoktan fazla adet reddedildi 
 OK   boş sepet reddedildi 
 OK   misafir adres yazmadan ödeyemez 
-OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1795777256724?yeni=1
+OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1795780244096?yeni=1
 OK   teşekkür sayfası, toplam veritabanı fiyatıyla (2x220 + 240 = 680) 
 OK   kartın sadece son 4 hanesi görünüyor 
 OK   başkası sipariş sayfasını göremez (404) 
 OK   sorgulama: yanlış e-posta reddedildi 
 OK   sorgulama: numara + e-posta doğru -> sipariş 
 OK   üye ilk alışverişte adres formunu görüyor 
-OK   üye ödemesi /siparis/IL-1795777256966?yeni=1
+OK   üye ödemesi /siparis/IL-1795780244188?yeni=1
 OK   ikinci alışverişte adres sorulmuyor (hesapta kayıtlı) 
-OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1795777257025?yeni=1
+OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1795780244214?yeni=1
 OK   siparişlerimde "Hazırlanıyor" 
 OK   teslim almadan yorum yazılamaz 
 OK   favoriye ekle (JSON) 
@@ -68,9 +68,36 @@ OK   galeri: büyük görünümde önceki/sonraki ve sayaç
 OK   galeri: örgücünün mağazasına bağlantı 
 OK   galeri: albüm süzgeci (sadece İplikler) {"İplikler":7}
 OK   galeri: olmayan albüm -> hepsi 
-OK   galeri: admin resmi albüme ekledi /img/yuklenen/1795777258935-723584.png
+OK   galeri: admin resmi albüme ekledi /img/yuklenen/1795780245060-203189.png
 OK   galeri: yüklenen dosya klasörden açılıyor 
 OK   galeri: albüm seçilmeden eklenmez 
 OK   galeri: silinince dosya da silindi (404) 
+OK   güvenlik başlıkları (helmet): CSP var, X-Powered-By yok 
+OK   5 yanlış denemeden sonra giriş kilitlendi 
+OK   kilitliyken doğru şifre de kabul edilmez 
+OK   kalan deneme hakkı yazıyor 
+OK   doğru girişte sayaç sıfırlanıyor 
+OK   işlem kaydında ürün onayı ve kilitlenen giriş 
+OK   işlem kaydı süzgeci (?islem=urun-onay) 
+OK   üye işlem kaydını göremez (403) 
+OK   şifremi unuttum: hesap olsun olmasın aynı cevap 
+OK   sıfırlama bağlantısı posta kutusuna düştü (64 karakterlik kod) 
+OK   yanlış kod -> geçersiz bağlantı 
+OK   iki şifre aynı değilse kaydedilmez 
+OK   şifre yenilendi -> girişe /auth/giris
+OK   bağlantı tek kullanımlık 
+OK   eski şifre artık çalışmıyor 
+OK   yeni şifreyle giriş /
+OK   menüde okunmamış mesaj rozeti 
+OK   mesaj kutusunda okunmamış yazışma 
+OK   yazışma açılıyor (satıcının mesajı) 
+OK   okununca rozet kayboluyor 
+OK   mesaj gönderildi ve HTML kaçırıldı 
+OK   satıcıya rozet düştü 
+OK   satıcı mesajı görüyor 
+OK   alıcının ekranında "okundu" oldu 
+OK   başkasının yazışması açılmaz (404) 
+OK   misafir yazışmaya giremez -> girişe 
+OK   başkası mesaj yazamaz 
 
 Bütün kontroller geçti

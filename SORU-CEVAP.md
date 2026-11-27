@@ -344,3 +344,39 @@ Oturumlar veritabanında olduğu için kimsenin girişi düşmez. Sadece online 
 
 **Projeyi geliştirmek isteseydin ne eklerdin?**
 Alıcı ile satıcı arasında mesajlaşma, bir ürüne birden fazla resim, kargo takip numarası, e-posta bildirimleri, şifremi unuttum, Socket.io ile anlık bildirimler.
+
+## Güvenlik, şifremi unuttum, mesajlaşma
+
+**Biri şifreyi deneye deneye bulmaya çalışırsa (brute force)?**
+Aynı adresten aynı kullanıcı adına 5 kez yanlış şifre girilirse o ad 10 dakika kilitlenir; kilitliyken doğru şifre bile kabul edilmez (`helpers/giris-siniri.js`). Son iki hakta "2 deneme hakkın kaldı" yazar. Doğru girişte sayaç sıfırlanır. Online sayısı gibi sunucunun hafızasında tutuluyor (`{ "ip|kullaniciadi": { sayi, kilitBitis } }`), veritabanına yazmıyoruz.
+
+**helmet ne yapıyor?**
+Her cevaba güvenlik başlıkları ekliyor (`index.js`). En önemlisi **Content-Security-Policy**: sayfa sadece kendi sunucumuzdan betik, stil, resim ve yazı tipi yükleyebilir; başka bir siteden betik eklenemez (XSS'e karşı ikinci kat). `X-Frame-Options` siteyi başka bir sitenin içinde (iframe) açılmaktan korur (clickjacking). Ayrıca "X-Powered-By: Express" başlığını gizler, saldırgan hangi sunucuyu kullandığımızı kolayca göremez. Sayfalardaki küçük `<script>` blokları ve `onsubmit="return confirm(...)"` için `'unsafe-inline'` izni verdik.
+
+**İşlem kaydı neyi tutuyor?**
+`kayit` tablosu (`models/kayit.js`): ürün onayı ve silme, kategori, duyuru, S.S.S. ve galeri ekleme/silme, başarılı ve hatalı girişler, kilitlenen girişler, şifre sıfırlama istekleri. Her satırda kim (`kullaniciId`), ne (`islem`), ayrıntı, adres (`ip`) ve zaman var. `updatedAt: false`: kayıt bir kez yazılır, değiştirilmez. Admin `/admin/kayitlar` sayfasında görür, işleme göre süzer; son 24 saatteki hatalı girişler için uyarı çıkar.
+
+**Şifremi unuttum nasıl çalışıyor?**
+1. Kullanıcı adını ya da e-postasını yazar (`controller/auth.js` → `postSifremiUnuttum`).
+2. `crypto.randomBytes(32)` ile tahmin edilemez 64 karakterlik bir kod üretilir. E-postaya kodun kendisi, veritabanına (`sifirlamaKodu`) kodun **SHA-256 özeti** yazılır; `sifirlamaBitis` = şimdi + 30 dakika.
+3. Bağlantı açılınca kod tekrar özetlenir, `where: { sifirlamaKodu: ozet(kod), sifirlamaBitis: { [Op.gt]: new Date() } }` ile aranır.
+4. Yeni şifre bcrypt ile kaydedilir, kod silinir: aynı bağlantı ikinci kez çalışmaz.
+
+**Kodu neden özet olarak saklıyorsun?**
+Şifreleri hash'lediğimiz gibi: veritabanı sızsa bile saldırgan saklanan özetten çalışan bir bağlantı üretemez. Bağlantıyı sadece e-postayı alan kişi bilir.
+
+**Olmayan bir kullanıcı adı yazınca ne oluyor?**
+Var olan hesaptakiyle **aynı** mesaj: "Bu bilgiyle kayıtlı bir hesap varsa bağlantı gönderildi." Böylece bu sayfa "hangi kullanıcı adları var?" sorusunu cevaplamak için kullanılamaz (girişteki "kullanıcı adı veya şifre hatalı" ile aynı mantık).
+
+**E-posta gerçekten gidiyor mu?**
+Hayır, ödeme gibi sahte (`helpers/eposta.js`). Gönderilen e-posta sunucu konsoluna yazılır ve admin panelindeki "Posta kutusu"nda (`/admin/eposta`) görünür; sunumda bağlantıyı oradan açabilirsin. Gerçek bir sitede `gonder()` fonksiyonu nodemailer ile SMTP'den gönderirdi ve o sayfa olmazdı.
+
+**Mesajlaşma nasıl kurulu?**
+`mesaj` tablosu (`models/mesaj.js`): metin, okundu, `siparisId`, `gonderenId`. İlişkiler `index.js`'te: `Siparis.hasMany(Mesaj)`, `Mesaj.belongsTo(Kullanici, { as: "gonderen" })` (siparişteki alıcı/satıcı gibi `as` ile isim). Her sipariş satırı ayrı bir yazışma, çünkü sepetteki ürünlerin satıcıları farklı olabilir.
+
+**Başkasının mesajlarını okuyabilir miyim?**
+Hayır. `konusmaSiparisi()` (`controller/hesap.js`) siparişin `aliciId` ya da `saticiId`'si oturumdaki kullanıcı değilse `null` döndürür, sayfa 404 olur. Yazmak için de aynı kontrol var. Misafir siparişinde alıcının hesabı olmadığı için mesajlaşma kapalı.
+
+**Okunmamış mesaj sayısı nereden geliyor?**
+`middleware/locals.js`: `Mesaj.count({ where: { okundu: false, gonderenId: { [Op.ne]: ben.id } }, include: { model: Siparis, where: { [Op.or]: [{ aliciId: ben.id }, { saticiId: ben.id }] } } })`. Yani: benim alıcı ya da satıcı olduğum siparişlerde, başkasının yazdığı, okunmamış mesajlar. Yazışma açılınca `Mesaj.update({ okundu: true }, ...)` ile hepsi okundu olur, rozet kaybolur.
+

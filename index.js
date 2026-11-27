@@ -19,6 +19,7 @@ const express = require("express");
 const path = require("path");
 const bodyParser = require("body-parser"); // post edilen form verilerini req.body'ye koyar
 const csurf = require("csurf");            // CSRF koruması
+const helmet = require("helmet");          // güvenlik başlıkları (HTTP headers)
 
 const db = require("./data/db");
 const configSession = require("./middleware/config_Session");
@@ -33,8 +34,27 @@ const Urun = require("./models/urun");
 const Siparis = require("./models/siparis");
 const Yorum = require("./models/yorum");
 const Galeri = require("./models/galeri");
+const Kayit = require("./models/kayit");
+const Mesaj = require("./models/mesaj");
 
 const app = express();
+
+// ---------- Güvenlik başlıkları (helmet) ----------
+// Her cevaba tarayıcıya "bu siteyi nasıl koru" diyen başlıklar ekler:
+//  - Content-Security-Policy: sayfa sadece kendi sunucumuzdan betik, stil, resim, yazı tipi yükleyebilir.
+//    Başka bir siteden betik eklenemez (XSS'e karşı ikinci kat koruma).
+//  - X-Frame-Options / frame-ancestors: site başka bir sitenin içinde (iframe) açılamaz (clickjacking).
+//  - X-Content-Type-Options: nosniff, Referrer-Policy ... ve "X-Powered-By: Express" başlığını gizler.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      "script-src": ["'self'", "'unsafe-inline'"],   // sayfalardaki küçük <script> blokları için
+      "script-src-attr": ["'unsafe-inline'"],         // onsubmit="return confirm(...)" gibi olaylar için
+      "img-src": ["'self'", "data:", "blob:"],        // blob: ürün formundaki resim önizlemesi
+      "upgrade-insecure-requests": null,              // yerelde http çalışıyoruz, https'e zorlama
+    },
+  },
+}));
 
 // ---------- Görünüm motoru ----------
 app.set("view engine", "ejs");
@@ -105,6 +125,17 @@ Urun.belongsToMany(Kullanici, { through: "favori", as: { singular: "favorileyen"
 // Üye silinirse fotoğraf kalır, sadece bağlantısı boşalır (SET NULL).
 Kullanici.hasMany(Galeri, { onDelete: "SET NULL" });
 Galeri.belongsTo(Kullanici);
+
+// İşlem kaydı: kaydı kimin yaptığı. Üye silinse de kayıt kalır (SET NULL).
+Kullanici.hasMany(Kayit, { onDelete: "SET NULL" });
+Kayit.belongsTo(Kullanici);
+
+// Mesajlar: her mesaj bir siparişe ve onu yazan kullanıcıya bağlı.
+// Yazan da Kullanici tablosunda olduğu için "gonderen" adını veriyoruz (siparişteki alici/satici gibi).
+Siparis.hasMany(Mesaj, { onDelete: "CASCADE" });
+Mesaj.belongsTo(Siparis);
+Kullanici.hasMany(Mesaj, { foreignKey: "gonderenId", onDelete: "CASCADE" });
+Mesaj.belongsTo(Kullanici, { as: "gonderen", foreignKey: "gonderenId" });
 
 // ---------- Sayfa bulunamadı (404) ----------
 app.use((req, res) => {

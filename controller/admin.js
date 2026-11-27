@@ -14,7 +14,10 @@ const Yorum = require("../models/yorum");
 const Duyuru = require("../models/duyuru");
 const Soru = require("../models/soru");
 const Galeri = require("../models/galeri");
+const Kayit = require("../models/kayit");
 const { slugField, benzersizSlug } = require("../helpers/slugfield");
+const kaydet = require("../helpers/kayit");
+const eposta = require("../helpers/eposta");
 const db = require("../data/db");
 
 // ---------- Özet ----------
@@ -55,8 +58,12 @@ exports.urunler = async (req, res, next) => {
 
 exports.urunOnayla = async (req, res, next) => {
   try {
-    await Urun.update({ onayli: true }, { where: { id: req.params.id } });
-    req.session.mesaj = { tur: "basari", metin: "Ürün onaylandı ve yayınlandı." };
+    const urun = await Urun.findByPk(req.params.id);
+    if (urun) {
+      await urun.update({ onayli: true });
+      await kaydet(req, "urun-onay", urun.baslik);
+      req.session.mesaj = { tur: "basari", metin: "Ürün onaylandı ve yayınlandı." };
+    }
     res.redirect("/admin/urunler");
   } catch (hata) {
     next(hata);
@@ -65,8 +72,12 @@ exports.urunOnayla = async (req, res, next) => {
 
 exports.urunSil = async (req, res, next) => {
   try {
-    await Urun.destroy({ where: { id: req.params.id } }); // yorumları ve siparişleri de silinir (CASCADE)
-    req.session.mesaj = { tur: "basari", metin: "Ürün silindi." };
+    const urun = await Urun.findByPk(req.params.id);
+    if (urun) {
+      await urun.destroy(); // yorumları ve siparişleri de silinir (CASCADE)
+      await kaydet(req, "urun-sil", urun.baslik);
+      req.session.mesaj = { tur: "basari", metin: "Ürün silindi." };
+    }
     res.redirect("/admin/urunler");
   } catch (hata) {
     next(hata);
@@ -92,6 +103,7 @@ exports.kategoriEkle = async (req, res, next) => {
       req.session.mesaj = { tur: "hata", metin: "Kategori adı boş olamaz." };
     } else {
       await Kategori.create({ ad: ad.slice(0, 50), ikon, slug: await benzersizSlug(Kategori, ad) });
+      await kaydet(req, "kategori-ekle", ad);
       req.session.mesaj = { tur: "basari", metin: '"' + ad + '" kategorisi eklendi: /kategori/' + slugField(ad) };
     }
     res.redirect("/admin/kategoriler");
@@ -106,7 +118,11 @@ exports.kategoriSil = async (req, res, next) => {
     if (await Urun.count({ where: { kategoriId: req.params.id } })) {
       req.session.mesaj = { tur: "hata", metin: "Bu kategoride ürün var, önce ürünleri başka kategoriye taşıyın." };
     } else {
-      await Kategori.destroy({ where: { id: req.params.id } });
+      const kategori = await Kategori.findByPk(req.params.id);
+      if (kategori) {
+        await kategori.destroy();
+        await kaydet(req, "kategori-sil", kategori.ad);
+      }
       req.session.mesaj = { tur: "basari", metin: "Kategori silindi." };
     }
     res.redirect("/admin/kategoriler");
@@ -145,6 +161,7 @@ exports.duyuruEkle = async (req, res, next) => {
       req.session.mesaj = { tur: "hata", metin: "Başlık ve içerik zorunlu." };
     } else {
       await Duyuru.create({ baslik, icerik, slug: await benzersizSlug(Duyuru, baslik) });
+      await kaydet(req, "duyuru-ekle", baslik);
       req.session.mesaj = { tur: "basari", metin: "Duyuru yayınlandı." };
     }
     res.redirect("/admin/duyurular");
@@ -155,7 +172,11 @@ exports.duyuruEkle = async (req, res, next) => {
 
 exports.duyuruSil = async (req, res, next) => {
   try {
-    await Duyuru.destroy({ where: { id: req.params.id } });
+    const duyuru = await Duyuru.findByPk(req.params.id);
+    if (duyuru) {
+      await duyuru.destroy();
+      await kaydet(req, "duyuru-sil", duyuru.baslik);
+    }
     res.redirect("/admin/duyurular");
   } catch (hata) {
     next(hata);
@@ -176,7 +197,11 @@ exports.sss = async (req, res, next) => {
 exports.soruCevapla = async (req, res, next) => {
   try {
     const cevap = (req.body.cevap || "").trim();
-    if (cevap) await Soru.update({ cevap, yayinda: true }, { where: { id: req.params.id } });
+    const soru = await Soru.findByPk(req.params.id);
+    if (soru && cevap) {
+      await soru.update({ cevap, yayinda: true });
+      await kaydet(req, "soru-cevap", soru.soru);
+    }
     res.redirect("/admin/sss");
   } catch (hata) {
     next(hata);
@@ -185,7 +210,11 @@ exports.soruCevapla = async (req, res, next) => {
 
 exports.soruSil = async (req, res, next) => {
   try {
-    await Soru.destroy({ where: { id: req.params.id } });
+    const soru = await Soru.findByPk(req.params.id);
+    if (soru) {
+      await soru.destroy();
+      await kaydet(req, "soru-sil", soru.soru);
+    }
     res.redirect("/admin/sss");
   } catch (hata) {
     next(hata);
@@ -226,6 +255,7 @@ exports.galeriEkle = async (req, res, next) => {
         album: album,
         kullaniciId: kullaniciId,
       });
+      await kaydet(req, "galeri-ekle", album + ": " + (req.body.aciklama || req.file.originalname));
       req.session.mesaj = { tur: "basari", metin: "Resim \"" + album + "\" albümüne eklendi." };
     }
     res.redirect("/admin/galeri");
@@ -250,6 +280,7 @@ exports.galeriSil = async (req, res, next) => {
     if (resim) {
       await resim.destroy();   // önce veritabanındaki satır
       dosyaSil(resim.resim);   // sonra klasördeki dosya
+      await kaydet(req, "galeri-sil", resim.album + ": " + (resim.aciklama || resim.resim));
       req.session.mesaj = { tur: "basari", metin: "Resim silindi." };
     }
     res.redirect("/admin/galeri");
@@ -270,4 +301,28 @@ exports.kullanicilar = async (req, res, next) => {
   } catch (hata) {
     next(hata);
   }
+};
+
+// ---------- İşlem kaydı ----------
+// Son 200 kayıt, en yeni en üstte. ?islem=giris-hatali ile tek bir işleme göre süzülebilir.
+exports.kayitlar = async (req, res, next) => {
+  try {
+    let islem = "";
+    if (Kayit.ISLEMLER[req.query.islem]) islem = req.query.islem;   // beyaz liste
+    const kosul = {};
+    if (islem) kosul.islem = islem;
+    const kayitlar = await Kayit.findAll({ where: kosul, include: Kullanici, order: [["id", "DESC"]], limit: 200 });
+    // Son 24 saatteki hatalı giriş sayısı (panelde uyarı için)
+    const birGunOnce = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const hataliGiris = await Kayit.count({ where: { islem: ["giris-hatali", "giris-kilit"], createdAt: { [Op.gt]: birGunOnce } } });
+    res.render("admin/kayitlar", { kayitlar, islem, ISLEMLER: Kayit.ISLEMLER, hataliGiris });
+  } catch (hata) {
+    next(hata);
+  }
+};
+
+// ---------- Deneme posta kutusu ----------
+// Ders projesi: e-postalar gerçekten gönderilmez (helpers/eposta.js). Gönderilenler burada görünür.
+exports.epostalar = (req, res) => {
+  res.render("admin/eposta", { epostalar: eposta.gidenKutusu });
 };
