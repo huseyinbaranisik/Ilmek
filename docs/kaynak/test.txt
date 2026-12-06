@@ -1,4 +1,4 @@
-> npm test   (27.11.2026, boş veritabanı)
+> npm test   (06.12.2026, boş veritabanı)
 
 OK   misafir hesap sayfasına giremez -> girişe /auth/giris?url=%2Fhesap%2Furunlerim
 OK   yanlış CSRF -> 403 
@@ -31,16 +31,16 @@ OK   süresi geçmiş kart reddedildi
 OK   stoktan fazla adet reddedildi 
 OK   boş sepet reddedildi 
 OK   misafir adres yazmadan ödeyemez 
-OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1795780244096?yeni=1
+OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1796577300596
 OK   teşekkür sayfası, toplam veritabanı fiyatıyla (2x220 + 240 = 680) 
 OK   kartın sadece son 4 hanesi görünüyor 
 OK   başkası sipariş sayfasını göremez (404) 
 OK   sorgulama: yanlış e-posta reddedildi 
 OK   sorgulama: numara + e-posta doğru -> sipariş 
 OK   üye ilk alışverişte adres formunu görüyor 
-OK   üye ödemesi /siparis/IL-1795780244188?yeni=1
+OK   üye ödemesi /siparis/IL-1796577300770
 OK   ikinci alışverişte adres sorulmuyor (hesapta kayıtlı) 
-OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1795780244214?yeni=1
+OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1796577300821
 OK   siparişlerimde "Hazırlanıyor" 
 OK   teslim almadan yorum yazılamaz 
 OK   favoriye ekle (JSON) 
@@ -68,7 +68,7 @@ OK   galeri: büyük görünümde önceki/sonraki ve sayaç
 OK   galeri: örgücünün mağazasına bağlantı 
 OK   galeri: albüm süzgeci (sadece İplikler) {"İplikler":7}
 OK   galeri: olmayan albüm -> hepsi 
-OK   galeri: admin resmi albüme ekledi /img/yuklenen/1795780245060-203189.png
+OK   galeri: admin resmi albüme ekledi /img/yuklenen/1796577302414-351762.png
 OK   galeri: yüklenen dosya klasörden açılıyor 
 OK   galeri: albüm seçilmeden eklenmez 
 OK   galeri: silinince dosya da silindi (404) 
@@ -99,5 +99,23 @@ OK   alıcının ekranında "okundu" oldu
 OK   başkasının yazışması açılmaz (404) 
 OK   misafir yazışmaya giremez -> girişe 
 OK   başkası mesaj yazamaz 
+OK   aynı ürün iki satırda: adetler toplanıyor, stok eksiye düşmüyor stok 2
+OK   bozuk sepet verisi -> "okunamadı" (500 yok) 0 sorunlu
+OK   tekrarlanan parametreler 500 vermiyor 200,200,200
+OK   çok büyük sayfa numarası 500 vermiyor 
+OK   aralık dışı sayfa -> son sayfaya yönlendirme /urunler?sayfa=7&sirala=ucuz
+OK   geçersiz slug -> 404 (500 değil) 
+OK   sipariş sorgulamada e-posta büyük/küçük harf önemsiz /siparis/IL-1007
+OK   /\evil.com yönlendirmesi engellendi /
+OK   girişte oturum kimliği yenileniyor (eski çerez işe yaramıyor) 
+OK   oturum çerezi HttpOnly ve SameSite=Lax 
+OK   siparişi olan ürün silinmedi, sipariş duruyor 
+OK   5 MB'tan büyük resim -> forma dönüp mesaj /hesap/urun/yeni
+OK   içi resim olmayan .png reddediliyor 
+OK   "1e3" gibi fiyat kabul edilmiyor 
+OK   aynı adla ikinci kategori eklenemiyor 
+OK   sıfırlama bağlantısı sitenin kendi adresiyle http://localhost:3100
+OK   şifre değişince eski oturum kapandı /auth/giris?url=%2Fhesap%2Fbilgilerim
+OK   şifremi unuttum aynı oturumdan dakikada bir 
 
 Bütün kontroller geçti

@@ -22,6 +22,10 @@ const Kullanici = db.define("kullanici", {
   // Veritabanı ele geçirilse bile bu özetten bağlantı üretilemez. 30 dakika geçerli, tek kullanımlık.
   sifirlamaKodu:  { type: DataTypes.STRING(64) },
   sifirlamaBitis: { type: DataTypes.DATE },
+
+  // Oturum sürümü: şifre değişince 1 artar. Oturumda eski sürüm yazan girişler
+  // (ör. şifresi çalınıp başka yerde açılmış oturumlar) middleware/locals.js'te kapatılır.
+  oturumSurumu: { type: DataTypes.INTEGER, defaultValue: 0 },
 }, { timestamps: true }); // createdAt = üyelik tarihi
 
 module.exports = Kullanici;

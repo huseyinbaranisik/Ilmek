@@ -12,8 +12,9 @@ const { sonGorulme, onlineSayisi } = require("../helpers/canli");
 
 module.exports = async (req, res, next) => {
   try {
-    // 1) Ziyaretçi sayacı: bu oturum daha önce sayılmadıysa 1 artır
-    if (!req.session.sayildi) {
+    // 1) Ziyaretçi sayacı: bu oturum daha önce sayılmadıysa 1 artır.
+    //    Sadece sayfa açan GET istekleri sayılır (form gönderimi, /api/... istekleri değil).
+    if (!req.session.sayildi && req.method === "GET" && !req.path.startsWith("/api/")) {
       await Sayac.increment("deger", { where: { ad: "ziyaretci" } });
       req.session.sayildi = true;
     }
@@ -29,9 +30,15 @@ module.exports = async (req, res, next) => {
     res.locals.okunmamisMesaj = 0;   // bana gelen, henüz okumadığım mesaj sayısı (menüde rozet)
 
     if (req.session.isAuth) {
-      res.locals.kullanici = req.session.kullanici;
       const ben = await Kullanici.findByPk(req.session.kullanici.id);
-      if (ben) {
+      // Hesap silinmişse ya da şifre değiştiyse (oturum sürümü eskiyse) bu oturumu kapat.
+      // Böylece şifresi çalınan kullanıcı şifresini yenileyince saldırganın oturumu da düşer.
+      if (!ben || ben.oturumSurumu !== req.session.kullanici.surum) {
+        delete req.session.isAuth;
+        delete req.session.kullanici;
+      }
+      res.locals.kullanici = req.session.kullanici || null;
+      if (ben && req.session.isAuth) {
         const favoriler = await ben.getFavoriler();
         for (const urun of favoriler) res.locals.favoriIdler.push(urun.id);
         res.locals.yeniSiparis = await Siparis.count({ where: { saticiId: ben.id, durum: "hazirlaniyor" } });

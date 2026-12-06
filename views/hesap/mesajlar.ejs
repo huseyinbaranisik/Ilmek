@@ -29,7 +29,8 @@
       <div class="balon-alt"><%= benim ? 'Sen' : (m.gonderen.magazaAdi || m.gonderen.kullaniciAdi) %> · <%= saatYaz(m.createdAt) %><% if (benim) { %> · <%= m.okundu ? 'okundu' : 'iletildi' %><% } %></div>
     </div>
   <% }) %>
-  <% if (mesajlar.length === 0) { %><p class="soluk text-center my-3">Henüz mesaj yok. İlk mesajı sen yaz.</p><% } %>
+  <% if (mesajlar.length === 0 && siparis.aliciId) { %><p class="soluk text-center my-3">Henüz mesaj yok. İlk mesajı sen yaz.</p><% } %>
+  <% if (mesajlar.length === 0 && !siparis.aliciId) { %><p class="soluk text-center my-3">Bu siparişte yazışma yok.</p><% } %>
 </div>
 
 <% if (siparis.aliciId) { %>

@@ -19,7 +19,7 @@
   --golge: 0 1px 2px rgba(59, 47, 38, .06), 0 6px 18px rgba(59, 47, 38, .07);
 
   --beyaz: #fff;           /* form kutuları, polaroid çerçeveler, büyük ürün resmi zemini */
-  --placeholder: #b3a594;  /* form kutusundaki soluk ipucu yazısı */
+  --placeholder: #93836f;  /* form kutusundaki soluk ipucu yazısı (okunur ama girilmiş değerle karışmaz) */
   --kraft-koyu: #e4d3b6;   /* kraft kutuların üstüne gelince */
   --alt-zemin: #3b2f26;    /* alt bilgi (footer) ve "Tükendi" etiketi */
   --yildiz-yazi: #a77a1f;
@@ -52,7 +52,8 @@
   --golge: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .35);
 
   --beyaz: #2e261f;
-  --placeholder: #7d6f61;
+  --placeholder: #95867a;
+  --turuncu-koyu: #e08a63; /* koyu zeminde "el örgüsü" etiketi okunsun */
   --kraft-koyu: #4a3c2f;
   --alt-zemin: #120e0b;
   --yildiz-yazi: #e0b25a;
@@ -98,7 +99,8 @@ h1, h2, h3 { color: var(--yazi); }
 .sari { color: var(--sari); }
 .min-w-0 { min-width: 0; }
 .el-yazisi { font-family: "Caveat", cursive; font-size: 1.45em; color: var(--turuncu); line-height: 1.1; }
-.icerik { padding-top: 28px; padding-bottom: 56px; min-height: 60vh; }
+.icerik { padding-top: 28px; padding-bottom: 56px; min-height: 60vh; flex: 1 0 auto; width: 100%; }
+body { min-height: 100vh; display: flex; flex-direction: column; }
 .bolum-baslik { font-size: 26px; font-weight: 600; margin: 40px 0 16px; }
 .sayfa-ust { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   padding-bottom: 16px; margin-bottom: 24px; border-bottom: 2px dashed var(--cizgi); }
@@ -134,6 +136,8 @@ h1, h2, h3 { color: var(--yazi); }
 .kategori-serit .container { display: flex; gap: 4px; overflow-x: auto; padding-top: 6px; padding-bottom: 6px; scrollbar-width: none; }
 .kategori-serit a { white-space: nowrap; padding: 6px 12px; border-radius: 999px; font-size: 14px; color: var(--soluk); font-weight: 500; }
 .kategori-serit a:hover { color: var(--yazi); background: var(--zemin); }
+@media (min-width: 992px) { .kategori-serit .container { flex-wrap: wrap; overflow: visible; } }
+@media (max-width: 991px) { .kategori-serit .container { mask-image: linear-gradient(to right, #000 85%, transparent); } }
 .kategori-serit a.aktif { color: #fff; background: var(--turuncu); }
 .kategori-serit .ayrac { border-left: 1px solid var(--cizgi); margin: 4px 8px; }
 
@@ -210,7 +214,7 @@ details summary { cursor: pointer; font-weight: 600; }
 .vitrin p { font-size: 17px; max-width: 520px; margin-bottom: 22px; }
 .vitrin-resimler { position: relative; height: 300px; }
 /* Polaroid fotoğraflar: beyaz çerçeve, hafif eğik */
-.polaroid { position: absolute; width: 58%; background: var(--beyaz); padding: 8px 8px 30px; box-shadow: 0 10px 24px rgba(59, 47, 38, .2); transition: transform .4s; }
+.polaroid { position: absolute; width: 58%; aspect-ratio: 1; object-fit: cover; background: var(--beyaz); padding: 8px 8px 30px; box-shadow: 0 10px 24px rgba(59, 47, 38, .2); transition: transform .4s; }
 .polaroid.p0 { left: 0; top: 30px; transform: rotate(-8deg); }
 .polaroid.p1 { left: 22%; top: 0; transform: rotate(4deg); z-index: 1; }
 .polaroid.p2 { right: 0; top: 70px; transform: rotate(-2deg); }
@@ -245,7 +249,7 @@ details summary { cursor: pointer; font-weight: 600; }
 .urun-resim img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
 .urun-kart:hover .urun-resim img { transform: scale(1.05); }
 .urun-bilgi { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 2px; }
-.urun-ad { font-size: 17px; font-weight: 600; line-height: 1.25; }
+.urun-ad { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .urun-magaza { font-size: 13px; color: var(--soluk); }
 .fiyat { font-weight: 700; font-size: 18px; color: var(--turuncu); }
 .etiket-kose { position: absolute; left: 10px; top: 10px; background: var(--sari); color: var(--koyu-yazi); font-size: 12px; font-weight: 700;
@@ -283,13 +287,13 @@ details summary { cursor: pointer; font-weight: 600; }
   border-radius: 4px 12px 12px 4px; transform: rotate(8deg); box-shadow: 0 4px 10px rgba(0, 0, 0, .12); }
 .etiket-el::before { content: ""; position: absolute; left: 8px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #fff; }
 .urun-magaza-ust { color: var(--turuncu); font-weight: 600; font-size: 14px; }
-.urun-baslik { font-size: clamp(28px, 3.6vw, 40px); font-weight: 600; margin: 4px 0 10px; }
+.urun-baslik { font-size: clamp(28px, 3.6vw, 40px); font-weight: 600; margin: 4px 0 10px; overflow-wrap: anywhere; }
 .buyuk-fiyat { font-size: 34px; font-weight: 700; color: var(--turuncu); }
 .canli-not { color: var(--yesil); margin: 2px 0 14px; }
 .nokta { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--yesil); vertical-align: 1px;
   box-shadow: 0 0 0 0 var(--yesil); animation: nabiz 2s infinite; }
 @keyframes nabiz { 70% { box-shadow: 0 0 0 6px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-.urun-aciklama { white-space: pre-line; font-size: 16px; line-height: 1.6; }
+.urun-aciklama { white-space: pre-line; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
 /* Sepet ve ödeme */
 .sepet-ozet { position: sticky; top: 140px; }
 .adet-kontrol { display: inline-flex; align-items: center; border: 1.5px solid var(--cizgi); border-radius: 999px; overflow: hidden; }
@@ -304,12 +308,13 @@ details summary { cursor: pointer; font-weight: 600; }
 .tesekkur h1 { font-size: clamp(26px, 4vw, 36px); font-weight: 600; margin: 8px 0; }
 
 /* Örgü bilgileri: iplik, hazırlanma süresi */
-.orgu-bilgi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 16px; }
+.orgu-bilgi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 4px 0 16px; }
+.orgu-bilgi > * { min-width: 0; }
 .orgu-bilgi > * { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--kraft); font-weight: 600; font-size: 14px; }
 .orgu-bilgi i { font-size: 20px; color: var(--turuncu); }
 .orgu-bilgi small { display: block; font-weight: 500; font-size: 11px; color: var(--soluk); text-transform: uppercase; letter-spacing: .06em; }
 .orgu-bilgi a:hover { background: var(--kraft-koyu); color: inherit; }
-.iplik-etiket { font-size: 12px; color: var(--yesil); font-weight: 600; }
+.iplik-etiket { font-size: 12px; color: var(--yesil-yazi); font-weight: 600; }
 .iplik-etiket i { font-size: 10px; }
 /* İplik türü çipleri (ürün listesi) */
 .iplik-cipleri { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -332,7 +337,7 @@ details summary { cursor: pointer; font-weight: 600; }
 .yorum { display: flex; gap: 12px; align-items: flex-start; background: var(--kagit); border-radius: 14px; padding: 14px 16px; box-shadow: var(--golge); }
 .yorum-metin { white-space: pre-line; }
 .mini-resim { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex: none; background: var(--kraft); }
-.mini-resim.buyuk { width: 84px; height: 84px; }
+.mini-resim.buyuk { width: 84px; height: 84px; padding: 0; }
 
 /* ============================================================
    MAĞAZA
@@ -373,10 +378,11 @@ a.satir:hover { color: inherit; transform: translateY(-1px); }
 .adimlar { display: flex; list-style: none; padding: 0; margin: 10px 0 0; counter-reset: adim; }
 .adimlar li { flex: 1; position: relative; font-size: 12px; color: var(--soluk); padding-top: 22px; text-align: center; counter-increment: adim; }
 .adimlar li::before { content: counter(adim); position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 20px; height: 20px;
-  border-radius: 50%; background: var(--cizgi); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; z-index: 1; }
+  border-radius: 50%; background: var(--cizgi); color: var(--yazi); font-size: 11px; font-weight: 700; display: grid; place-items: center; z-index: 1; }
 .adimlar li + li::after { content: ""; position: absolute; top: 9px; right: 50%; width: 100%; height: 2px; background: var(--cizgi); }
 .adimlar li.tamam { color: var(--yazi); font-weight: 600; }
 .adimlar li.tamam::before, .adimlar li.tamam::after { background: var(--turuncu); }
+.adimlar li.tamam::before { color: #fff; }
 
 /* ============================================================
    LİSTELER, FİLTRE, BOŞ DURUM
@@ -384,11 +390,13 @@ a.satir:hover { color: inherit; transform: translateY(-1px); }
 .liste { display: flex; flex-direction: column; gap: 8px; }
 .satir { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 14px; background: var(--kagit); box-shadow: var(--golge); }
 a.satir:hover { color: inherit; outline: 1.5px dashed var(--turuncu); outline-offset: -5px; }
-.satir-baslik { font-weight: 600; }
+.satir-baslik { font-weight: 600; overflow-wrap: anywhere; }
+.satir > .flex-grow-1, .siparis-kart > .min-w-0 { min-width: 0; flex: 1 1 0; overflow-wrap: anywhere; }
+.not-kutusu, .yorum-metin { overflow-wrap: anywhere; }
 .suzgec { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
 .suzgec .giris-kutu { padding: 7px 10px; }
 .bos-durum { text-align: center; padding: 48px 16px; color: var(--soluk); }
-.bos-durum i { font-size: 48px; color: var(--cizgi); }
+.bos-durum i { font-size: 48px; color: var(--soluk); opacity: .5; }
 .bos-durum p { margin: 10px 0 16px; }
 .harita { padding-left: 18px; margin: 0; line-height: 1.9; }
 .harita ul { padding-left: 16px; font-size: 14px; }
@@ -481,7 +489,27 @@ a.satir:hover { color: inherit; outline: 1.5px dashed var(--turuncu); outline-of
   .kategori-kart i { font-size: 24px; }
   .galeri-izgara { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
   .form-kutu { padding: 22px; }
-  .siparis-kart > div:last-child { width: 100%; }
+  .siparis-kart > div:last-child, .siparis-kart > div:last-child > * { width: 100%; }
   .bolum-baslik { font-size: 22px; margin-top: 32px; }
   .satir { flex-wrap: wrap; }
+  .satir > .mini-resim { order: 0; }
+  .satir > .flex-grow-1 { flex-basis: calc(100% - 80px); }
 }
+
+/* ============================================================
+   ÜRÜN FORMU: resim seçme alanı ve önizleme
+   Önizleme kare kırpılır (object-fit: cover), ürün kartında ve ürün sayfasında da resim böyle görünür.
+   Bu kurallar yokken geniş bir resim kendi boyunda çizilip formun üstüne taşıyordu.
+   ============================================================ */
+.resim-sec { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px;
+  background: var(--kagit); border: 1.5px dashed var(--cizgi); cursor: pointer; }
+.resim-sec:hover { border-color: var(--turuncu); }
+#resim-onizleme { display: block; width: 100%; max-width: 100%; aspect-ratio: 1; object-fit: cover;
+  border-radius: 10px; background: var(--kraft); }
+.resim-sec span { font-size: 13px; color: var(--soluk); }
+.resim-sec input[type=file] { max-width: 100%; font-size: 13px; color: var(--soluk); }
+.resim-sec input[type=file]::file-selector-button { border: 1.5px solid var(--yazi); background: transparent;
+  color: var(--yazi); border-radius: 999px; padding: 4px 12px; margin-right: 8px; cursor: pointer; }
+
+/* Başlık yanındaki sayı rozeti başlık fontunu almasın */
+.bolum-baslik .rozet { font-family: "Inter Variable", sans-serif; font-size: 13px; vertical-align: middle; }

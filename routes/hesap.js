@@ -4,16 +4,16 @@ const express = require("express");
 const router = express.Router();
 const hesapController = require("../controller/hesap");
 const isAuth = require("../middleware/isAuth");
-const yukle = require("../helpers/yukle");
+const resimYukle = require("../helpers/yukle");   // multer + içerik kontrolü
 
 router.use(isAuth);
 
-// Ürünlerim: ekle, düzenle, sil (resim yüklendiği için multer: yukle.single)
+// Ürünlerim: ekle, düzenle, sil (resim yüklendiği için önce resimYukle çalışır: multer)
 router.get("/urunlerim", hesapController.urunlerim);
 router.get("/urun/yeni", hesapController.urunFormu);
-router.post("/urun/yeni", yukle.single("resim"), hesapController.urunKaydet);
+router.post("/urun/yeni", resimYukle, hesapController.urunKaydet);
 router.get("/urun/:id/duzenle", hesapController.urunFormu);
-router.post("/urun/:id/duzenle", yukle.single("resim"), hesapController.urunKaydet);
+router.post("/urun/:id/duzenle", resimYukle, hesapController.urunKaydet);
 router.post("/urun/:id/sil", hesapController.urunSil);
 
 // Siparişler

@@ -12,6 +12,13 @@ const Duyuru = require("../models/duyuru");
 const Soru = require("../models/soru");
 const Galeri = require("../models/galeri");
 const { onlineSayisi } = require("../helpers/canli");
+const { yazi, tamSayi } = require("../helpers/girdi");
+
+// Adresteki slug sadece küçük harf, rakam ve "-" olabilir (slugify böyle üretiyor).
+// Başka bir şey gelirse (ör. %00 gibi garip karakterler) veritabanına hiç sormadan 404.
+function slugMu(slug) {
+  return /^[a-z0-9-]{1,150}$/.test(slug);
+}
 
 // Ürün listelerinde sıralama seçenekleri (?sirala=...)
 const SIRALAMALAR = {
@@ -25,7 +32,7 @@ const SIRALAMALAR = {
 exports.anaSayfa = async (req, res, next) => {
   try {
     // Arama kutusundan geldiyse (?q=kazak) arama sonuçlarını göster
-    const q = (req.query.q || "").trim();
+    const q = yazi(req.query.q).slice(0, 100);
     if (q != "") {
       const aranan = { [Op.like]: "%" + q + "%" };
       // Ürün adında, açıklamasında ya da iplik türünde geçenler
@@ -78,14 +85,15 @@ exports.urunler = async (req, res, next) => {
     // Kategori sayfasıysa (/kategori/bere-ve-sapka)
     let kategori = null;
     if (req.params.slug) {
+      if (!slugMu(req.params.slug)) return next();
       kategori = await Kategori.findOne({ where: { slug: req.params.slug } });
       if (!kategori) return next();   // böyle kategori yok -> 404
       kosul.kategoriId = kategori.id;
     }
 
     // Fiyat aralığı (?min=100&max=500)
-    const min = parseInt(req.query.min);
-    const max = parseInt(req.query.max);
+    const min = tamSayi(req.query.min);
+    const max = tamSayi(req.query.max);
     if (min > 0 && max > 0) {
       kosul.fiyat = { [Op.between]: [min, max] };
     } else if (min > 0) {
@@ -103,12 +111,13 @@ exports.urunler = async (req, res, next) => {
 
     // Sıralama (?sirala=ucuz)
     let sirala = "yeni";
-    if (SIRALAMALAR[req.query.sirala]) sirala = req.query.sirala;
+    // Object.hasOwn: sadece listede gerçekten olan anahtarlar ("constructor" gibi gizli özellikler değil)
+    if (Object.hasOwn(SIRALAMALAR, yazi(req.query.sirala))) sirala = yazi(req.query.sirala);
 
     // Sayfalama (?sayfa=2). Her sayfada 24 ürün.
     const SAYFA_BASI = 24;
-    let sayfa = parseInt(req.query.sayfa);
-    if (!(sayfa > 0)) sayfa = 1;
+    let sayfa = tamSayi(req.query.sayfa);
+    if (!(sayfa > 0) || sayfa > 10000) sayfa = 1;   // çok büyük sayı SQL'de hataya yol açıyordu
 
     // findAndCountAll hem ürünleri (rows) hem toplam sayıyı (count) verir
     const sonuc = await Urun.findAndCountAll({
@@ -119,6 +128,13 @@ exports.urunler = async (req, res, next) => {
       offset: (sayfa - 1) * SAYFA_BASI,   // kaç ürün atlanacak
     });
     const sayfaSayisi = Math.ceil(sonuc.count / SAYFA_BASI);
+
+    // Olmayan bir sayfa istendiyse (ör. ?sayfa=999) son sayfaya yönlendir; diğer seçimler adreste kalsın
+    if (sayfa > 1 && sayfa > sayfaSayisi) {
+      const adres = new URL(req.originalUrl, "http://site");
+      adres.searchParams.set("sayfa", Math.max(sayfaSayisi, 1));
+      return res.redirect(adres.pathname + adres.search);
+    }
 
     res.render("urunler", {
       kategori: kategori,
@@ -141,6 +157,7 @@ exports.urunler = async (req, res, next) => {
 // ---------- Ürün sayfası ----------
 exports.urun = async (req, res, next) => {
   try {
+    if (!slugMu(req.params.slug)) return next();
     const urun = await Urun.findOne({ where: { slug: req.params.slug }, include: [Kullanici, Kategori] });
     if (!urun) return next();
 
@@ -211,6 +228,7 @@ exports.magazalar = async (req, res, next) => {
 
 exports.magaza = async (req, res, next) => {
   try {
+    if (!/^[a-zA-Z0-9_]{1,50}$/.test(req.params.kullaniciAdi)) return next();
     const satici = await Kullanici.findOne({ where: { kullaniciAdi: req.params.kullaniciAdi } });
     if (!satici) return next();
 
@@ -286,6 +304,7 @@ exports.duyurular = async (req, res, next) => {
 
 exports.duyuru = async (req, res, next) => {
   try {
+    if (!slugMu(req.params.slug)) return next();
     const duyuru = await Duyuru.findOne({ where: { slug: req.params.slug } });
     if (!duyuru) return next();
     res.render("duyuru", { duyuru: duyuru });
@@ -307,11 +326,18 @@ exports.sss = async (req, res, next) => {
 // Ziyaretçi soru gönderir -> admin cevaplayana kadar yayınlanmaz
 exports.soruGonder = async (req, res, next) => {
   try {
-    const soru = (req.body.soru || "").trim();
+    const soru = yazi(req.body.soru);
+    // Aynı oturumdan 30 saniyede bir soru (art arda yüzlerce soru gönderilmesin)
+    const bekle = req.session.sonSoru && Date.now() - req.session.sonSoru < 30 * 1000;
     if (soru.length < 5) {
       req.session.mesaj = { tur: "hata", metin: "Soru en az 5 karakter olmalı." };
+    } else if (soru.length > 500) {
+      req.session.mesaj = { tur: "hata", metin: "Soru en fazla 500 karakter olabilir (" + soru.length + " karakter yazdınız)." };
+    } else if (bekle) {
+      req.session.mesaj = { tur: "hata", metin: "Biraz önce soru gönderdiniz. Yeni soru için 30 saniye bekleyin." };
     } else {
-      await Soru.create({ soru: soru.slice(0, 500) });
+      req.session.sonSoru = Date.now();
+      await Soru.create({ soru: soru });
       req.session.mesaj = { tur: "basari", metin: "Sorunuz gönderildi. Cevaplanınca bu sayfada yayınlanacak." };
     }
     res.redirect("/sss");

@@ -55,7 +55,8 @@
           </div>
           <div class="d-flex gap-2">
             <button type="button" class="btn-turuncu buyuk flex-grow-1" data-sepete-ekle="<%= urun.id %>" data-stok="<%= urun.stok %>"><i class="bi bi-bag-plus"></i> Sepete ekle</button>
-            <% if (kullanici) { %>
+            <% if (kullanici && kullanici.id !== urun.kullaniciId) { %>
+              <!-- Kendi ürününü favorilemek anlamsız: satıcıya kalp gösterilmez (kartlarda da böyle) -->
               <button type="button" class="kalp buyuk-kalp" data-favori="<%= urun.id %>" aria-label="Favorilere ekle"><i class="bi bi-heart"></i></button>
             <% } %>
           </div>

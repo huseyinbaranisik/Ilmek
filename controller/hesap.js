@@ -12,6 +12,8 @@ const Mesaj = require("../models/mesaj");
 const { Op } = require("sequelize");
 const { benzersizSlug } = require("../helpers/slugfield");
 const puanGuncelle = require("../helpers/puan");
+const { dosyaSil, yukleneniSil } = require("../helpers/dosya");
+const { yazi, tamSayi, epostaMi } = require("../helpers/girdi");
 
 // ================= ÜRÜNLERİM (satıcı) =================
 exports.urunlerim = async (req, res, next) => {
@@ -45,20 +47,22 @@ exports.urunFormu = async (req, res, next) => {
 
 // Not: Dosya yüklenen formlarda (multipart) CSRF anahtarı adreste gelir: action="...?_csrf=..."
 // Çünkü csurf, multer formu okumadan önce çalışır ve req.body henüz boştur.
+// multer dosyayı controller'dan ÖNCE kaydeder. Bu yüzden form hatalı çıkarsa yukleneniSil(req) ile
+// o dosyayı geri siliyoruz; yoksa klasörde kimsenin kullanmadığı resimler birikir.
 exports.urunKaydet = async (req, res, next) => {
   try {
-    const baslik = (req.body.baslik || "").trim();
-    const aciklama = req.body.aciklama || "";
-    const kategoriId = req.body.kategoriId;
-    const fiyat = parseInt(req.body.fiyat);
-    const stok = parseInt(req.body.stok);
+    const baslik = yazi(req.body.baslik);
+    const aciklama = yazi(req.body.aciklama);
+    const kategoriId = yazi(req.body.kategoriId);
+    const fiyat = tamSayi(req.body.fiyat);   // sadece rakam: "12.99" ya da "1e3" kabul edilmez
+    const stok = tamSayi(req.body.stok);
 
     // İplik sadece listedekilerden biri olabilir
-    let iplik = req.body.iplik;
+    let iplik = yazi(req.body.iplik);
     if (!Urun.IPLIKLER.includes(iplik)) iplik = "Yün";
 
     // Hazırlanma süresi 1-60 gün arası
-    let hazirlikGunu = parseInt(req.body.hazirlikGunu);
+    let hazirlikGunu = tamSayi(req.body.hazirlikGunu);
     if (!(hazirlikGunu >= 1)) hazirlikGunu = 3;
     if (hazirlikGunu > 60) hazirlikGunu = 60;
 
@@ -66,19 +70,24 @@ exports.urunKaydet = async (req, res, next) => {
     let urun = null;
     if (req.params.id) {
       urun = await Urun.findByPk(req.params.id);
-      if (!urun || urun.kullaniciId != req.session.kullanici.id) return next();
+      if (!urun || urun.kullaniciId != req.session.kullanici.id) {
+        yukleneniSil(req);
+        return next();
+      }
     }
     let formAdresi = "/hesap/urun/yeni";
     if (urun) formAdresi = "/hesap/urun/" + urun.id + "/duzenle";
 
     // Kontroller
     const kategori = await Kategori.findByPk(kategoriId);
-    if (baslik == "" || !(fiyat > 0) || !(stok >= 0) || !kategori) {
-      req.session.mesaj = { tur: "hata", metin: "Ürün adı, kategori, 0'dan büyük fiyat ve stok zorunlu." };
-      return res.redirect(formAdresi);
-    }
-    if (!urun && !req.file) {
-      req.session.mesaj = { tur: "hata", metin: "Yeni ürün için bir resim seçmelisiniz (jpg, png, webp, gif, en fazla 5 MB)." };
+    let hata = null;
+    if (baslik == "" || !kategori) hata = "Ürün adı ve kategori zorunlu.";
+    else if (!(fiyat >= 1 && fiyat <= 1000000)) hata = "Fiyat 1 ile 1.000.000 ₺ arasında, kuruşsuz bir tam sayı olmalı.";
+    else if (!(stok >= 0 && stok <= 9999)) hata = "Stok 0 ile 9999 arasında bir tam sayı olmalı.";
+    else if (!urun && !req.file) hata = "Yeni ürün için bir resim seçmelisiniz (jpg, png, webp, gif, en fazla 5 MB).";
+    if (hata) {
+      yukleneniSil(req);
+      req.session.mesaj = { tur: "hata", metin: hata };
       return res.redirect(formAdresi);
     }
 
@@ -87,7 +96,7 @@ exports.urunKaydet = async (req, res, next) => {
       aciklama: aciklama.slice(0, 3000),
       fiyat: fiyat,
       stok: stok,
-      kategoriId: kategoriId,
+      kategoriId: kategori.id,
       iplik: iplik,
       hazirlikGunu: hazirlikGunu,
     };
@@ -96,9 +105,11 @@ exports.urunKaydet = async (req, res, next) => {
 
     const admin = req.session.kullanici.admin;
     if (urun) {
+      const eskiResim = urun.resim;
       // Düzenlenen ürün admin değilse tekrar onaya düşer
       if (!admin) veri.onayli = false;
       await urun.update(veri);
+      if (req.file) dosyaSil(eskiResim);   // resim değiştiyse eskisini klasörden sil
       req.session.mesaj = { tur: "basari", metin: "Ürün güncellendi." };
     } else {
       veri.slug = await benzersizSlug(Urun, baslik);
@@ -113,15 +124,23 @@ exports.urunKaydet = async (req, res, next) => {
     }
     res.redirect("/hesap/urunlerim");
   } catch (hata) {
+    yukleneniSil(req);
     next(hata);
   }
 };
 
+// Siparişi olan ürün silinmez, sadece satıştan kaldırılır (onayli = false).
+// Yoksa alıcıların ödenmiş siparişleri de silinirdi (ürün-sipariş ilişkisi).
 exports.urunSil = async (req, res, next) => {
   try {
     const urun = await Urun.findByPk(req.params.id);
-    if (urun && urun.kullaniciId == req.session.kullanici.id) {
+    if (!urun || urun.kullaniciId != req.session.kullanici.id) return next();   // başkasının ürünü -> 404
+    if (await Siparis.count({ where: { urunId: urun.id } })) {
+      await urun.update({ onayli: false });
+      req.session.mesaj = { tur: "uyari", metin: "Bu ürünün siparişleri var; silinmedi, satıştan kaldırıldı. Siparişler korunuyor." };
+    } else {
       await urun.destroy();
+      dosyaSil(urun.resim);   // yüklenmiş resmi klasörden de sil
       req.session.mesaj = { tur: "basari", metin: "Ürün silindi." };
     }
     res.redirect("/hesap/urunlerim");
@@ -283,7 +302,7 @@ exports.mesajGonder = async (req, res, next) => {
       req.session.mesaj = { tur: "hata", metin: "Misafir siparişlerinde mesajlaşma yok, alıcıya telefonla ulaşabilirsin." };
       return res.redirect("/hesap/siparis/" + siparis.id + "/mesajlar");
     }
-    const metin = (req.body.metin || "").trim();
+    const metin = yazi(req.body.metin);
     if (metin.length < 1 || metin.length > 1000) {
       req.session.mesaj = { tur: "hata", metin: "Mesaj 1-1000 karakter olmalı." };
     } else {
@@ -299,7 +318,8 @@ exports.mesajGonder = async (req, res, next) => {
 // Sadece ürünü teslim almış üye yorum yazabilir. Daha önce yazdıysa güncellenir.
 exports.yorumKaydet = async (req, res, next) => {
   try {
-    const urun = await Urun.findByPk(req.params.urunId);
+    // Satıştan kalkmış (onaysız) ürüne yorum yazılmaz: ürün sayfası zaten 404 olur
+    const urun = await Urun.findOne({ where: { id: req.params.urunId, onayli: true } });
     if (!urun) return next();
     const benimId = req.session.kullanici.id;
 
@@ -313,7 +333,7 @@ exports.yorumKaydet = async (req, res, next) => {
       req.session.mesaj = { tur: "hata", metin: "Lütfen 1 ile 5 arasında bir puan seçin." };
       return res.redirect("/urun/" + urun.slug);
     }
-    const metin = (req.body.metin || "").trim().slice(0, 2000);
+    const metin = yazi(req.body.metin).slice(0, 2000);
 
     const eskiYorum = await Yorum.findOne({ where: { urunId: urun.id, kullaniciId: benimId } });
     if (eskiYorum) {
@@ -389,19 +409,24 @@ exports.bilgilerim = async (req, res, next) => {
 exports.bilgilerimKaydet = async (req, res, next) => {
   try {
     const ben = await Kullanici.findByPk(req.session.kullanici.id);
-    const telefon = (req.body.telefon || "").replace(/\s/g, "");
+    const telefon = yazi(req.body.telefon).replace(/\s/g, "");
+    const eposta = yazi(req.body.eposta).toLowerCase().slice(0, 100);
     if (telefon != "" && !/^0?5\d{9}$/.test(telefon)) {
       req.session.mesaj = { tur: "hata", metin: "Telefon numarası 05xx xxx xx xx şeklinde olmalı." };
       return res.redirect("/hesap/bilgilerim");
     }
+    if (eposta != "" && !epostaMi(eposta)) {
+      req.session.mesaj = { tur: "hata", metin: "Geçerli bir e-posta adresi yazın (ornek@site.com)." };
+      return res.redirect("/hesap/bilgilerim");
+    }
     await ben.update({
-      adSoyad: (req.body.adSoyad || "").trim().slice(0, 80),
+      adSoyad: yazi(req.body.adSoyad).slice(0, 80),
       telefon: telefon,
-      eposta: (req.body.eposta || "").trim().slice(0, 100),
-      adres: (req.body.adres || "").trim().slice(0, 500),
-      magazaAdi: (req.body.magazaAdi || "").trim().slice(0, 60),
-      sehir: (req.body.sehir || "").trim().slice(0, 40),
-      hakkinda: (req.body.hakkinda || "").trim().slice(0, 1000),
+      eposta: eposta,
+      adres: yazi(req.body.adres).slice(0, 500),
+      magazaAdi: yazi(req.body.magazaAdi).slice(0, 60) || null,   // boşsa mağazası yok demek
+      sehir: yazi(req.body.sehir).slice(0, 40),
+      hakkinda: yazi(req.body.hakkinda).slice(0, 1000),
     });
     req.session.mesaj = { tur: "basari", metin: "Bilgilerin kaydedildi." };
     res.redirect("/hesap/bilgilerim");

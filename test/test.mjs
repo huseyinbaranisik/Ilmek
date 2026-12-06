@@ -274,10 +274,12 @@ sonuc('işlem kaydı süzgeci (?islem=urun-onay)', sayfa.includes('Ürün onayı
 sonuc('üye işlem kaydını göremez (403)', (await u.istek('/admin/kayitlar')).durum === 403);
 
 // ================= ŞİFREMİ UNUTTUM =================
+// (iki ayrı oturum: aynı oturumdan dakikada bir istek kabul ediliyor)
+const sfYok = istemci();
+r = await sfYok.form('/auth/sifremi-unuttum', { kimlik: 'boyle_biri_yok' }, await sfYok.token('/auth/sifremi-unuttum'));
+const yokCevap = r.metin.includes('kayıtlı bir hesap varsa');
 const sf = istemci();
 tk = await sf.token('/auth/sifremi-unuttum');
-r = await sf.form('/auth/sifremi-unuttum', { kimlik: 'boyle_biri_yok' }, tk);
-const yokCevap = r.metin.includes('kayıtlı bir hesap varsa');
 r = await sf.form('/auth/sifremi-unuttum', { kimlik: 'CAN@ornek.com' }, tk);   // e-postayla, büyük harfle
 sonuc('şifremi unuttum: hesap olsun olmasın aynı cevap', yokCevap && r.metin.includes('kayıtlı bir hesap varsa'));
 sayfa = (await a.istek('/admin/eposta')).metin;
@@ -321,6 +323,90 @@ sonuc('misafir yazışmaya giremez -> girişe', r.durum === 302 && r.yer.startsW
 tk = await z.token('/');
 r = await z.form('/hesap/siparis/' + ayicikKonusma + '/mesajlar', { metin: 'araya giriyorum' }, tk);
 sonuc('başkası mesaj yazamaz', r.durum === 404 && !(await c.istek('/hesap/siparis/' + ayicikKonusma + '/mesajlar')).metin.includes('araya giriyorum'));
+
+// ================= TEST RAPORUNDAN GELEN DÜZELTMELER =================
+// Stok: aynı ürün sepette iki ayrı satır olunca adetler toplanmalı, stok eksiye düşmemeli
+const stokOku = async (id) => JSON.parse((await m.istek('/api/sepet?idler=' + id)).metin)[0].stok;
+const kazakId = await urunId(m, 'sac-orgulu-kazak');
+const kazakStok = await stokOku(kazakId);
+tk = await m.token('/odeme');
+r = await m.form('/odeme', { sepet: sepetYaz([{ id: Number(kazakId), adet: kazakStok }, { id: Number(kazakId), adet: 1 }]), ...adresBilgisi, ...kart }, tk);
+sonuc('aynı ürün iki satırda: adetler toplanıyor, stok eksiye düşmüyor', r.durum === 200 && r.metin.includes('stokta sadece') && (await stokOku(kazakId)) === kazakStok, 'stok ' + kazakStok);
+
+// Bozuk girdiler 500 değil, anlaşılır cevap vermeli
+let bozuk = 0;
+for (const s of ['[null]', '[1]', '[{"adet":1}]', '{"id":1,"adet":1}', '[{"id":[1,2],"adet":1}]', '[{"id":1,"adet":"1.9"}]']) {
+  r = await m.form('/odeme', { sepet: s, ...adresBilgisi, ...kart }, tk);
+  if (r.durum !== 200 || !r.metin.includes('Sepetiniz okunamadı')) bozuk++;
+}
+sonuc('bozuk sepet verisi -> "okunamadı" (500 yok)', bozuk === 0, bozuk + ' sorunlu');
+const ikiKez = [await m.istek('/?q=a&q=b'), await m.istek('/siparis-sorgula?no=a&no=b&eposta=x'), await m.istek('/api/sepet?idler=1&idler=2')];
+sonuc('tekrarlanan parametreler 500 vermiyor', ikiKez.every(x => x.durum === 200), ikiKez.map(x => x.durum).join(','));
+sonuc('çok büyük sayfa numarası 500 vermiyor', (await m.istek('/urunler?sayfa=99999999999999999999')).durum === 200);
+r = await m.istek('/urunler?sayfa=999&sirala=ucuz');
+sonuc('aralık dışı sayfa -> son sayfaya yönlendirme', r.durum === 302 && r.yer.includes('sayfa=7') && r.yer.includes('sirala=ucuz'), r.yer);
+sonuc('geçersiz slug -> 404 (500 değil)', (await m.istek('/urun/%00')).durum === 404 && (await m.istek('/duyuru/%27x')).durum === 404);
+r = await m.istek('/siparis-sorgula?no=IL-1007&eposta=SELIN@ORNEK.COM');
+sonuc('sipariş sorgulamada e-posta büyük/küçük harf önemsiz', r.durum === 302 && r.yer === '/siparis/IL-1007', r.yer);
+
+// Giriş: başka siteye yönlendirme engelleniyor, oturum kimliği yenileniyor
+const yon = istemci();
+tk = await yon.token('/auth/giris');
+r = await yon.istek('/auth/giris?url=' + encodeURIComponent('/\\evil.com'), { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ _csrf: tk, kullaniciAdi: 'burak', sifre: '123456' }) });
+sonuc('/\\evil.com yönlendirmesi engellendi', r.durum === 302 && r.yer === '/', r.yer);
+const fiks = await fetch(B + '/auth/giris');
+const ilkSid = fiks.headers.getSetCookie().map(x => x.split(';')[0]).join('; ');
+const fiksTk = (await fiks.text()).match(/name="csrf-token" content="([^"]+)"/)[1];
+const girisCevap = await fetch(B + '/auth/giris', { method: 'POST', redirect: 'manual', headers: { cookie: ilkSid, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ _csrf: fiksTk, kullaniciAdi: 'burak', sifre: '123456' }) });
+const girisCerezi = girisCevap.headers.getSetCookie().join(';');
+const yeniSid = girisCevap.headers.getSetCookie().map(x => x.split(';')[0]).join('; ');
+const eskiyleGir = await fetch(B + '/hesap/bilgilerim', { redirect: 'manual', headers: { cookie: ilkSid } });
+sonuc('girişte oturum kimliği yenileniyor (eski çerez işe yaramıyor)', !!yeniSid && yeniSid !== ilkSid && eskiyleGir.status === 302);
+sonuc('oturum çerezi HttpOnly ve SameSite=Lax', /HttpOnly/i.test(girisCerezi) && /SameSite=Lax/i.test(girisCerezi));
+
+// Siparişi olan ürün silinmiyor, satıştan kalkıyor; sipariş korunuyor
+tk = await a.token('/admin/urunler');
+const bereId = await urunId(a, 'el-orgusu-bere');
+await a.form('/admin/urunler/' + bereId + '/sil', {}, tk);
+sayfa = (await c.istek('/hesap/siparislerim')).metin;
+sonuc('siparişi olan ürün silinmedi, sipariş duruyor', sayfa.includes('El Örgüsü Bere') && (await m.istek('/urun/el-orgusu-bere')).durum === 404);
+
+// Yükleme: 5 MB'tan büyük, içi resim olmayan ve "1e3" fiyatlı formlar
+const yeniUrunFormu = async (baslik, fiyat, resim, dosyaAdi) => {
+  const t = await z.token('/hesap/urun/yeni');
+  const kat = (await z.istek('/hesap/urun/yeni')).metin.match(/<option value="(\d+)"/)[1];
+  const f = new FormData();
+  f.append('baslik', baslik); f.append('fiyat', fiyat); f.append('stok', '1'); f.append('kategoriId', kat);
+  f.append('resim', new Blob([resim], { type: 'image/png' }), dosyaAdi);
+  return z.istek('/hesap/urun/yeni?_csrf=' + encodeURIComponent(t), { method: 'POST', body: f });
+};
+r = await yeniUrunFormu('Büyük resim', '100', Buffer.alloc(6 * 1024 * 1024, 1), 'buyuk.png');
+sonuc('5 MB\'tan büyük resim -> forma dönüp mesaj', r.durum === 302 && r.yer === '/hesap/urun/yeni' && (await z.istek(r.yer)).metin.includes('en fazla 5 MB'), r.yer);
+r = await yeniUrunFormu('Sahte resim', '100', Buffer.from('bu bir metin dosyasi'), 'sahte.png');
+sonuc('içi resim olmayan .png reddediliyor', r.durum === 302 && (await z.istek(r.yer)).metin.includes('resim seçmelisiniz'));
+r = await yeniUrunFormu('Garip fiyat', '1e3', PNG, 'k.png');
+sonuc('"1e3" gibi fiyat kabul edilmiyor', r.durum === 302 && (await z.istek(r.yer)).metin.includes('tam sayı'));
+
+// Admin: aynı adla ikinci kategori yok ("Cam İşleri" yukarıda eklendi)
+tk = await a.token('/admin/kategoriler');
+await a.form('/admin/kategoriler', { ad: 'Cam İşleri', ikon: 'cup-straw' }, tk);
+sonuc('aynı adla ikinci kategori eklenemiyor', (await a.istek('/admin/kategoriler')).metin.includes('zaten var'));
+
+// Şifre sıfırlanınca o hesabın açık oturumları kapanıyor; bağlantı sitenin kendi adresiyle
+const eskiOturum = istemci();
+await eskiOturum.giris('zeynep', '123456');
+const acikMi = (await eskiOturum.istek('/hesap/bilgilerim')).durum === 200;
+const sf2 = istemci();
+await sf2.form('/auth/sifremi-unuttum', { kimlik: 'zeynep' }, await sf2.token('/auth/sifremi-unuttum'));
+sayfa = (await a.istek('/admin/eposta')).metin;
+const zLink = sayfa.match(/(https?:\/\/[^"<\s]+?)\/auth\/sifre-yenile\/([0-9a-f]{64})/) || [];
+sonuc('sıfırlama bağlantısı sitenin kendi adresiyle', zLink[1] === B, zLink[1]);
+await sf2.form('/auth/sifre-yenile/' + zLink[2], { sifre: 'zeynepYeni1', sifre2: 'zeynepYeni1' }, await sf2.token('/auth/sifre-yenile/' + zLink[2]));
+r = await eskiOturum.istek('/hesap/bilgilerim');
+sonuc('şifre değişince eski oturum kapandı', acikMi && r.durum === 302 && r.yer.startsWith('/auth/giris'), r.yer);
+await sf2.form('/auth/sifremi-unuttum', { kimlik: 'zeynep' }, await sf2.token('/auth/sifremi-unuttum'));
+sayfa = (await a.istek('/admin/eposta')).metin;
+sonuc('şifremi unuttum aynı oturumdan dakikada bir', sayfa.split('İlmek şifre sıfırlama').length - 1 === 2);
 
 console.log(hataSayisi ? '\n' + hataSayisi + ' kontrol başarısız' : '\nBütün kontroller geçti');
 process.exitCode = hataSayisi ? 1 : 0;

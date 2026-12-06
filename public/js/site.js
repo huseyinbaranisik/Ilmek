@@ -48,14 +48,25 @@ if (temaDugme) {
 //  Sunucuya hiç gitmez, bu yüzden misafir de sepet oluşturabilir.
 //  Fiyat burada tutulmaz, ödeme sırasında sunucu fiyatı veritabanından alır.
 // ============================================================
+// Sepeti okur ve temizler: bozuk satırları atar, aynı ürünün satırlarını birleştirir.
 function sepetiOku() {
   const yazi = localStorage.getItem('sepet');
   if (!yazi) return [];
+  let ham;
   try {
-    return JSON.parse(yazi);
+    ham = JSON.parse(yazi);
   } catch (e) {
     return [];
   }
+  if (!Array.isArray(ham)) return [];
+  const sepet = [];
+  for (const parca of ham) {
+    if (!parca || !Number.isInteger(parca.id) || !Number.isInteger(parca.adet) || parca.id < 1 || parca.adet < 1) continue;
+    const ayni = sepet.find(function (p) { return p.id == parca.id; });
+    if (ayni) ayni.adet = ayni.adet + parca.adet;
+    else sepet.push({ id: parca.id, adet: parca.adet });
+  }
+  return sepet;
 }
 
 function sepetiKaydet(sepet) {
@@ -105,14 +116,26 @@ async function sepetUrunleriniGetir() {
   const cevap = await fetch('/api/sepet?idler=' + idler);
   const urunler = await cevap.json();
 
-  // Sepetteki adetle sunucudan gelen bilgiyi birleştir
+  // Sepetteki adetle sunucudan gelen bilgiyi birleştir.
+  // Sunucu satıştan kalkmış ürünleri döndürmez; onları ve tükenenleri sepetten çıkar,
+  // adedi stoktan fazlaysa stoka indir. Değişiklik olduysa tarayıcıdaki sepeti de güncelle.
   const liste = [];
+  const temizSepet = [];
+  let degisti = false;
   for (const parca of sepet) {
     const urun = urunler.find(function (u) { return u.id == parca.id; });
-    if (urun) {
-      urun.adet = Math.min(parca.adet, urun.stok);
-      liste.push(urun);
+    if (!urun || urun.stok < 1) {
+      degisti = true;
+      continue;
     }
+    urun.adet = Math.min(parca.adet, urun.stok);
+    if (urun.adet != parca.adet) degisti = true;
+    liste.push(urun);
+    temizSepet.push({ id: urun.id, adet: urun.adet });
+  }
+  if (degisti) {
+    sepetiKaydet(temizSepet);
+    bildirim('Sepetin güncellendi: satıştan kalkan ya da tükenen ürünler çıkarıldı, adetler stoka göre ayarlandı.');
   }
   return liste;
 }
@@ -253,12 +276,18 @@ document.addEventListener('click', async function (olay) {
   try {
     // CSRF anahtarı başlıkta gönderilir
     const cevap = await fetch('/hesap/favori/' + id, { method: 'POST', headers: { 'x-csrf-token': csrf } });
+    // Ürün bu arada satıştan kalktıysa sunucu 404 döner: listeye dokunma
+    if (!cevap.ok) {
+      bildirim('Bu ürün artık satışta değil.');
+      return;
+    }
     const veri = await cevap.json();
     if (veri.favori) {
       favoriler.push(id);
       bildirim('Favorilere eklendi');
     } else {
-      favoriler.splice(favoriler.indexOf(id), 1);
+      const sira = favoriler.indexOf(id);
+      if (sira >= 0) favoriler.splice(sira, 1);   // -1 ise splice listenin SONUNU silerdi
       bildirim('Favorilerden çıkarıldı');
     }
     kalpleriGuncelle();

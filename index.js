@@ -110,7 +110,9 @@ Yorum.belongsTo(Kullanici);
 // Siparişler: bir siparişin bir ürünü ve bir satıcısı vardır.
 // Alıcı üye ise aliciId dolu olur, misafir ise boş (null) kalır.
 // Alıcı ve satıcı ikisi de Kullanici tablosunda olduğu için "as" ile isim veriyoruz.
-Urun.hasMany(Siparis, { onDelete: "CASCADE" });
+// RESTRICT: siparişi olan ürün veritabanından silinemez (ödenmiş siparişler kaybolmasın).
+// Satıcı silmek isteyince ürün sadece satıştan kaldırılır (controller/hesap.js -> urunSil).
+Urun.hasMany(Siparis, { onDelete: "RESTRICT" });
 Siparis.belongsTo(Urun);
 Siparis.belongsTo(Kullanici, { as: "alici", foreignKey: "aliciId" });
 Siparis.belongsTo(Kullanici, { as: "satici", foreignKey: "saticiId" });
@@ -147,6 +149,14 @@ app.use((hata, req, res, next) => {
   res.locals.csrfToken = req.csrfToken ? req.csrfToken() : ""; // hata sayfasındaki formlar için
   if (hata.code === "EBADCSRFTOKEN") { // csurf'ün hatası: form anahtarı yok ya da yanlış
     return res.status(403).render("hata", { baslik: "Güvenlik hatası", aciklama: "Form doğrulanamadı (CSRF). Sayfayı yenileyip tekrar deneyin." });
+  }
+  if (hata.code === "LIMIT_FILE_SIZE") { // multer'ın hatası: resim 5 MB'tan büyük
+    // Formun olduğu sayfaya geri dön (adresin ?_csrf=... kısmını at), mesajı orada göster
+    req.session.mesaj = { tur: "hata", metin: "Resim en fazla 5 MB olabilir. Daha küçük bir resim seçin." };
+    return res.redirect(req.originalUrl.split("?")[0]);
+  }
+  if (hata.type === "entity.too.large") { // body-parser: gönderilen form çok büyük
+    return res.status(413).render("hata", { baslik: "Gönderilen metin çok uzun", aciklama: "Formdaki yazıyı kısaltıp tekrar deneyin." });
   }
   console.log("Hata:", hata);
   res.status(500).render("hata", { baslik: "Bir hata oluştu", aciklama: "İşlem sırasında beklenmeyen bir hata oldu." });
