@@ -101,7 +101,7 @@ Square JPG: the first 39 at 800×800, the other 122 at 600×600.
 | `ponponlu_bebek_beresi.jpg` | Olivia Anne Snyder | https://unsplash.com/photos/a-smiling-baby-sitting-on-a-pile-of-leaves-lujhhh483QE |
 | `isim_islemeli_bebek_kazagi.jpg` | Olivia Anne Snyder | https://unsplash.com/photos/a-baby-girl-sitting-in-a-pile-of-leaves-_DP38BK--B8 |
 | `yesil_bebek_kazagi.jpg` | Nataliia Hordiiuk | https://unsplash.com/photos/a-baby-with-a-pacifier-0s1AxkUUOuk |
-| `mavi_bebek_patigi.jpg` | Madhuri Mohite | https://unsplash.com/photos/red-and-white-polka-dot-flip-flops-on-white-textile-kWJm2a6DbAw |
+| `gri_bebek_patigi.jpg` | Kaylee Garrett | https://unsplash.com/photos/pair-of-grey-knit-shoes-on-tree-branch-qpZ44-5dARs |
 | `mercan_rengi_bebek_patigi.jpg` | Janko Ferlič | https://unsplash.com/photos/pair-of-babys-pink-knit-shoes-on-bench-jjDqU0P0-SM |
 | `turuncu_bebek_patigi.jpg` | Stefan Vibes | https://unsplash.com/photos/orange-crocheted-baby-booties-1ejZA3W2NUo |
 | `hayvan_yuzlu_bebek_patigi.jpg` | Alexander Mass | https://unsplash.com/photos/couples-hands-gently-hold-tiny-white-baby-booties-GUYl41FmPHw |
@@ -122,7 +122,7 @@ Square JPG: the first 39 at 800×800, the other 122 at 600×600.
 | `papyonlu_ayicik.jpg` | D W | https://unsplash.com/photos/brown-and-white-amigurumi-doll-Q4vWchoavUs |
 | `penguen_ailesi.jpg` | Joachim Schnürle | https://unsplash.com/photos/five-colorful-crocheted-penguin-toys-stacked-on-a-table-F5UMrX9L26c |
 | `orgu_kiz_ve_erkek_bebek.jpg` | Mavi Atlas | https://unsplash.com/photos/two-colorful-handmade-knitted-dolls-hanging-side-by-side-92bwSf5NecY |
-| `krem_ayicik.jpg` | Moon Moons | https://unsplash.com/photos/a-crocheted-teddy-bear-sitting-next-to-a-cup-of-coffee-U7K4t9CgVU0 |
+| `kurdeleli_ayicik.jpg` | Kano Takahashi | https://unsplash.com/photos/a-crocheted-teddy-bear-sitting-under-a-wooden-chair-UOaAItN96ro |
 | `gokkusagi_ayicik.jpg` | Rahul Mishra | https://unsplash.com/photos/a-knitted-stuffed-animal-9uPoWLy71Qg |
 | `ayicik_ve_baykus.jpg` | Michal Balog | https://unsplash.com/photos/brown-bear-and-pink-bird-plush-toys-on-wall-qnHkKbIw8Xk |
 | `pijamali_ayicik.jpg` | Allahverdi Israfilli | https://unsplash.com/photos/a-stuffed-animal-hanging-on-a-wooden-fence-LgfttbmGx5A |
@@ -160,7 +160,7 @@ Square JPG: the first 39 at 800×800, the other 122 at 600×600.
 | `pembe_orgu_canta.jpg` | Colton Sturgeon | https://unsplash.com/photos/a-pink-and-white-crocheted-bag-sitting-on-a-wooden-floor-uCLB3X5cpd0 |
 | `mini_askili_canta.jpg` | Mavi Atlas | https://unsplash.com/photos/crocheted-bag-with-flowers-on-door-LQ5_lVRtjag |
 | `hasir_plaj_cantasi.jpg` | ZEELOOL Glasses | https://unsplash.com/photos/sunglasses-and-vinyl-record-in-a-straw-bag-X-qUe3w9PuM |
-| `beyaz_orgu_canta.jpg` | engin akyurt | https://unsplash.com/photos/person-holding-clear-handbag-in-dress-6_S-_HRaXkg |
+| `beyaz_orgu_canta.jpg` | Joy Ru | https://unsplash.com/photos/a-crocheted-purse-and-a-ball-of-yarn-Jh2Knd4Q8g4 |
 | `renkli_sepet_canta.jpg` | Liana S | https://unsplash.com/photos/a-colorful-bag-filled-with-yarn-sits-on-snow-vjEVaBLaVng |
 | `bordo_buzgulu_canta.jpg` | mohadese marvi | https://unsplash.com/photos/red-and-white-floral-textile-t5V3oe3KMgY |
 | `renkli_askili_canta.jpg` | Husam El Haq | https://unsplash.com/photos/assortment-of-colorful-handmade-bags-hanging-on-display-SM-HlwKg3Sw |

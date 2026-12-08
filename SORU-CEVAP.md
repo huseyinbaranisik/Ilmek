@@ -318,7 +318,7 @@ Bootstrap 5 + kendi `public/css/stil.css` dosyam. Bootstrap'ten navbar (telefond
 ## Test
 
 **Projeyi nasıl test ettin?**
-`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (58 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
+`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (117 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
 
 ---
 
@@ -331,7 +331,7 @@ Kurulum gerektirmediği için, proje her bilgisayarda `npm install` ve `npm star
 Ders projesi olduğu için ve gerçek ödeme almak güvenlik, sözleşme ve banka entegrasyonu gerektirdiği için. Ödeme formu gerçek gibi çalışıyor (kart kontrolleri, sipariş oluşturma, stok düşme) ama para çekilmiyor. Gerçek bir sitede bu adımda iyzico ya da Stripe gibi bir ödeme şirketine bağlanılırdı.
 
 **Aynı anda iki kişi son ürünü alırsa?**
-Ödeme sırasında stok tekrar kontrol ediliyor. İlk ödeyen alıyor ve stok düşüyor; ikinci kişi ödemeye bastığında "stokta sadece 0 adet var" hatası alıyor.
+Sipariş bir **transaction** içinde kaydediliyor ve stok koşullu düşüyor: `Urun.update({ stok: literal("stok - 2") }, { where: { id, stok: { [Op.gte]: 2 } } })`. Veritabanı bu satırı tek seferde yapar; stok yetmiyorsa hiçbir satır değişmez (`[0]` döner), hata fırlatılır ve transaction bütün siparişi geri alır. Yani iki kişi aynı anda bassa bile biri "az önce tükendi" mesajı alır, stok eksiye düşmez.
 
 **Sepet neden sunucuda değil?**
 Misafir de alışveriş yapabilsin diye ve basit olsun diye. Sunucuda tutsaydık her ziyaretçi için oturumda ya da veritabanında sepet saklamamız gerekirdi. Tarayıcıda tutmanın dezavantajı: başka bir bilgisayarda aynı sepet görünmez. Bu yüzden fiyat ve stok gibi önemli şeyleri ödeme sırasında sunucuda tekrar kontrol ediyoruz.
@@ -348,7 +348,7 @@ Alıcı ile satıcı arasında mesajlaşma, bir ürüne birden fazla resim, karg
 ## Güvenlik, şifremi unuttum, mesajlaşma
 
 **Biri şifreyi deneye deneye bulmaya çalışırsa (brute force)?**
-Aynı adresten aynı kullanıcı adına 5 kez yanlış şifre girilirse o ad 10 dakika kilitlenir; kilitliyken doğru şifre bile kabul edilmez (`helpers/giris-siniri.js`). Son iki hakta "2 deneme hakkın kaldı" yazar. Doğru girişte sayaç sıfırlanır. Online sayısı gibi sunucunun hafızasında tutuluyor (`{ "ip|kullaniciadi": { sayi, kilitBitis } }`), veritabanına yazmıyoruz.
+Aynı adresten aynı kullanıcı adına 5 kez yanlış şifre girilirse o ad 10 dakika kilitlenir; saldırgan adres değiştirse de aynı ada toplam 15 hatalı denemede yine kilitlenir; kilitliyken doğru şifre bile kabul edilmez (`helpers/giris-siniri.js`). Son iki hakta "2 deneme hakkın kaldı" yazar. Doğru girişte sayaç sıfırlanır. Online sayısı gibi sunucunun hafızasında tutuluyor (`{ "ip|kullaniciadi": { sayi, kilitBitis } }`), veritabanına yazmıyoruz.
 
 **helmet ne yapıyor?**
 Her cevaba güvenlik başlıkları ekliyor (`index.js`). En önemlisi **Content-Security-Policy**: sayfa sadece kendi sunucumuzdan betik, stil, resim ve yazı tipi yükleyebilir; başka bir siteden betik eklenemez (XSS'e karşı ikinci kat). `X-Frame-Options` siteyi başka bir sitenin içinde (iframe) açılmaktan korur (clickjacking). Ayrıca "X-Powered-By: Express" başlığını gizler, saldırgan hangi sunucuyu kullandığımızı kolayca göremez. Sayfalardaki küçük `<script>` blokları ve `onsubmit="return confirm(...)"` için `'unsafe-inline'` izni verdik.
@@ -380,3 +380,22 @@ Hayır. `konusmaSiparisi()` (`controller/hesap.js`) siparişin `aliciId` ya da `
 **Okunmamış mesaj sayısı nereden geliyor?**
 `middleware/locals.js`: `Mesaj.count({ where: { okundu: false, gonderenId: { [Op.ne]: ben.id } }, include: { model: Siparis, where: { [Op.or]: [{ aliciId: ben.id }, { saticiId: ben.id }] } } })`. Yani: benim alıcı ya da satıcı olduğum siparişlerde, başkasının yazdığı, okunmamış mesajlar. Yazışma açılınca `Mesaj.update({ okundu: true }, ...)` ile hepsi okundu olur, rozet kaybolur.
 
+## Test raporundan sonra yapılan düzeltmeler
+
+**Ürün formunda geniş bir resim seçince ne oluyordu?**
+Önizleme resmi kendi boyunda çiziliyordu, formun üstüne taşıyordu. Şimdi `#resim-onizleme` kare kırpılıyor (`aspect-ratio: 1; object-fit: cover`), ürün kartında görüneceği gibi.
+
+**Siparişi olan bir ürünü silersem ne olur?**
+Eskiden `onDelete: "CASCADE"` yüzünden ürünle birlikte alıcının siparişi de siliniyordu. Şimdi ilişki `RESTRICT` (`index.js`): siparişi olan ürün silinmez, `onayli: false` yapılıp satıştan kaldırılır, siparişler korunur.
+
+**Uzantısı .jpg olan ama resim olmayan bir dosya yüklenirse?**
+`helpers/yukle.js` dosyanın ilk baytlarına bakıyor (jpg `ffd8ff`, png `89504e47`, gif, webp). Resim değilse dosya silinir, form "resim seç" hatası verir. Ürün silinince ya da resmi değişince eski dosya da siliniyor (`helpers/dosya.js`), klasörde sahipsiz resim kalmıyor.
+
+**Formdan gelen her değeri neden `yazi()` ile okuyorsun?**
+`req.body.ad` beklenmedik şekilde bir dizi ya da nesne gelebilir (`ad[]=x`). `helpers/girdi.js` içindeki `yazi()` metin değilse boş döndürür ve boşlukları kırpar; `tamSayi()` sadece rakamdan oluşan değeri kabul eder. Böylece "12abc" fiyat, "-5" stok gibi değerler reddediliyor.
+
+**Şifre değişince açık kalan diğer oturumlar ne oluyor?**
+Kullanıcı tablosunda `oturumSurumu` var. Girişte oturuma bu sayı yazılır; şifre sıfırlanınca sayı bir artar. `middleware/locals.js` her istekte oturumdaki sayıyla veritabanındakini karşılaştırır, farklıysa oturumu kapatır. Girişte `req.session.regenerate` ile yeni oturum kimliği de alınıyor (session fixation'a karşı).
+
+**Giriş sonrası `?url=` ile başka siteye yönlendirme yapılabilir mi?**
+Hayır. `donusAdresi()` sadece `/` ile başlayan site içi adresleri kabul ediyor; `//kotu.site` ve ters bölü içeren adresler ana sayfaya döner.
