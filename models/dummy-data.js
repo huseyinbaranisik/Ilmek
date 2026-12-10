@@ -12,6 +12,7 @@ const Yorum = require("./yorum");
 const Duyuru = require("./duyuru");
 const Soru = require("./soru");
 const Galeri = require("./galeri");
+const Basvuru = require("./basvuru");
 const Mesaj = require("./mesaj");
 const Sayac = require("./sayac");
 const { slugField } = require("../helpers/slugfield");
@@ -40,7 +41,17 @@ async function populate() {
     hakkinda: "Tığ işi her şey: dantel şallar, battaniyeler, sepetler, plaj çantaları. Ev için örgüler en sevdiğim." });
   // can sadece alıcı. Teslimat bilgileri kayıtlı olduğu için ödemede adres sorulmaz.
   const can = await Kullanici.create({ kullaniciAdi: "can", sifre, rolId: 2, adSoyad: "Can Yılmaz", telefon: "05321234567",
-    eposta: "can@ornek.com", adres: "Atatürk Mah. Çınar Sok. No:12 D:3, Çankaya / Ankara" });
+    eposta: "can@ornek.com", adres: "Atatürk Mah. Çınar Sok. No:12 D:3, Çankaya / Ankara",
+    createdAt: new Date(Date.now() - 40 * 86400000) });   // 40 gün önce üye olmuş
+
+  // Mağaza başvuruları: can önce reddedilmiş, sonra tekrar başvurmuş (admin panelinde onay bekliyor)
+  await Basvuru.create({ kullaniciId: can.id, magazaAdi: "Can'ın Dükkanı", sehir: "Ankara", durum: "reddedildi",
+    hakkinda: "Hazır aldığım kazakları ve atkıları uygun fiyata satmak istiyorum.",
+    cevap: "İlmek'te sadece el örgüsü ürünler satılıyor; hazır ürün satılamaz.",
+    createdAt: new Date(Date.now() - 6 * 86400000), updatedAt: new Date(Date.now() - 5 * 86400000) });
+  await Basvuru.create({ kullaniciId: can.id, magazaAdi: "Can'ın Örgüleri", sehir: "Ankara",
+    hakkinda: "Annemden öğrendim, 3 yıldır akşamları örüyorum. En çok bere ve boyunluk yapıyorum, yün ve merinos kullanıyorum.",
+    createdAt: new Date(Date.now() - 1 * 86400000) });
 
   await Sayac.create({ ad: "ziyaretci", deger: 0 });
 

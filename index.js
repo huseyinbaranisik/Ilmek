@@ -35,6 +35,7 @@ const Siparis = require("./models/siparis");
 const Yorum = require("./models/yorum");
 const Galeri = require("./models/galeri");
 const Kayit = require("./models/kayit");
+const Basvuru = require("./models/basvuru");
 const Mesaj = require("./models/mesaj");
 
 const app = express();
@@ -131,6 +132,10 @@ Galeri.belongsTo(Kullanici);
 // İşlem kaydı: kaydı kimin yaptığı. Üye silinse de kayıt kalır (SET NULL).
 Kullanici.hasMany(Kayit, { onDelete: "SET NULL" });
 Kayit.belongsTo(Kullanici);
+
+// Mağaza başvuruları: her başvuru bir üyeye ait. Üye silinirse başvuruları da silinir.
+Kullanici.hasMany(Basvuru, { onDelete: "CASCADE" });
+Basvuru.belongsTo(Kullanici);
 
 // Mesajlar: her mesaj bir siparişe ve onu yazan kullanıcıya bağlı.
 // Yazan da Kullanici tablosunda olduğu için "gonderen" adını veriyoruz (siparişteki alici/satici gibi).

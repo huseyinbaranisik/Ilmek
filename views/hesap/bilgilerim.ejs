@@ -25,21 +25,26 @@
       </div>
     </div>
 
-    <h2 class="fs-5 fw-semibold mb-0 mt-2"><i class="bi bi-shop"></i> Mağaza bilgileri <span class="soluk kucuk fw-normal">(ürün satıyorsan)</span></h2>
-    <div class="row g-2">
-      <div class="col-sm-8">
-        <label class="form-etiket" for="magazaAdi">Mağaza adı</label>
-        <input name="magazaAdi" id="magazaAdi" class="giris-kutu w-100" maxlength="60" value="<%= ben.magazaAdi || '' %>" placeholder="Örn: Nine'nin Şişleri">
+    <% if (ben.magazaAdi) { %>
+      <h2 class="fs-5 fw-semibold mb-0 mt-2"><i class="bi bi-shop"></i> Mağaza bilgileri <span class="soluk kucuk fw-normal">(mağaza sayfanda görünür)</span></h2>
+      <div class="row g-2">
+        <div class="col-sm-8">
+          <label class="form-etiket" for="magazaAdi">Mağaza adı</label>
+          <input name="magazaAdi" id="magazaAdi" class="giris-kutu w-100" maxlength="60" value="<%= ben.magazaAdi || '' %>" placeholder="Örn: Nine'nin Şişleri">
+        </div>
+        <div class="col-sm-4">
+          <label class="form-etiket" for="sehir">Şehir</label>
+          <input name="sehir" id="sehir" class="giris-kutu w-100" maxlength="40" value="<%= ben.sehir || '' %>">
+        </div>
+        <div class="col-12">
+          <label class="form-etiket" for="hakkinda">Hakkında</label>
+          <textarea name="hakkinda" id="hakkinda" class="giris-kutu w-100" rows="3" maxlength="1000" placeholder="Ne örüyorsun, nasıl başladın?"><%= ben.hakkinda || '' %></textarea>
+        </div>
       </div>
-      <div class="col-sm-4">
-        <label class="form-etiket" for="sehir">Şehir</label>
-        <input name="sehir" id="sehir" class="giris-kutu w-100" maxlength="40" value="<%= ben.sehir || '' %>">
-      </div>
-      <div class="col-12">
-        <label class="form-etiket" for="hakkinda">Hakkında</label>
-        <textarea name="hakkinda" id="hakkinda" class="giris-kutu w-100" rows="3" maxlength="1000" placeholder="Ne örüyorsun, nasıl başladın?"><%= ben.hakkinda || '' %></textarea>
-      </div>
-    </div>
+    <% } else { %>
+      <!-- Mağazası olmayan buradan mağaza adı yazamaz: başvuru admin onayından geçer -->
+      <div class="bilgi uyari mt-2"><i class="bi bi-shop"></i> <span>Ürün satmak için mağaza açman gerekiyor. <a href="/hesap/magaza-basvuru" class="fw-semibold">Mağaza başvurusu yap</a></span></div>
+    <% } %>
     <div><button class="btn-turuncu buyuk">Kaydet</button></div>
   </form>
 </div>

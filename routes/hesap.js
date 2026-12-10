@@ -5,16 +5,22 @@ const router = express.Router();
 const hesapController = require("../controller/hesap");
 const isAuth = require("../middleware/isAuth");
 const resimYukle = require("../helpers/yukle");   // multer + içerik kontrolü
+const isSatici = require("../middleware/isSatici"); // sadece admin onaylı mağazası olanlar
 
 router.use(isAuth);
 
-// Ürünlerim: ekle, düzenle, sil (resim yüklendiği için önce resimYukle çalışır: multer)
-router.get("/urunlerim", hesapController.urunlerim);
-router.get("/urun/yeni", hesapController.urunFormu);
-router.post("/urun/yeni", resimYukle, hesapController.urunKaydet);
-router.get("/urun/:id/duzenle", hesapController.urunFormu);
-router.post("/urun/:id/duzenle", resimYukle, hesapController.urunKaydet);
-router.post("/urun/:id/sil", hesapController.urunSil);
+// Mağaza başvurusu: mağazası olmayan üye buradan ister, admin onaylar
+router.get("/magaza-basvuru", hesapController.magazaBasvuru);
+router.post("/magaza-basvuru", hesapController.magazaBasvuruGonder);
+
+// Ürünlerim: ekle, düzenle, sil. Sadece mağazası olan (isSatici).
+// isSatici resimYukle'den ÖNCE: mağazası olmayanın dosyası hiç kaydedilmez.
+router.get("/urunlerim", isSatici, hesapController.urunlerim);
+router.get("/urun/yeni", isSatici, hesapController.urunFormu);
+router.post("/urun/yeni", isSatici, resimYukle, hesapController.urunKaydet);
+router.get("/urun/:id/duzenle", isSatici, hesapController.urunFormu);
+router.post("/urun/:id/duzenle", isSatici, resimYukle, hesapController.urunKaydet);
+router.post("/urun/:id/sil", isSatici, hesapController.urunSil);
 
 // Siparişler
 router.get("/siparislerim", hesapController.siparislerim);         // alıcı olarak verdiklerim

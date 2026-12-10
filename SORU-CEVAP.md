@@ -318,7 +318,7 @@ Bootstrap 5 + kendi `public/css/stil.css` dosyam. Bootstrap'ten navbar (telefond
 ## Test
 
 **Projeyi nasıl test ettin?**
-`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (117 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
+`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (134 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
 
 ---
 
@@ -399,3 +399,21 @@ Kullanıcı tablosunda `oturumSurumu` var. Girişte oturuma bu sayı yazılır; 
 
 **Giriş sonrası `?url=` ile başka siteye yönlendirme yapılabilir mi?**
 Hayır. `donusAdresi()` sadece `/` ile başlayan site içi adresleri kabul ediyor; `//kotu.site` ve ters bölü içeren adresler ana sayfaya döner.
+
+## Mağaza başvurusu
+
+**Herkes mağaza açabiliyor mu?**
+Hayır. Eskiden üye "Hesap bilgilerim"de mağaza adı yazınca satıcı oluyordu. Şimdi `basvuru` tablosu var (`models/basvuru.js`): üye mağaza adı, şehir ve kısa bir tanıtımla başvurur, admin `/admin/basvurular` sayfasında onaylar ya da nedenini yazıp reddeder. Onaylanınca bilgiler `Kullanici` tablosuna kopyalanır. Mağaza adı olan üye satıcıdır.
+
+**Mağazası olmayan ürün ekleme adresini elle yazarsa?**
+`routes/hesap.js`'te ürün adreslerinin hepsinde `isSatici` middleware'i var (`middleware/isSatici.js`). Mağazası yoksa başvuru sayfasına yönlenir. `isSatici` multer'dan (`resimYukle`) önce çalıştığı için gönderdiği dosya diske hiç yazılmaz. "Hesap bilgilerim" formuna elle `magazaAdi` eklese de kaydedilmez.
+
+**Onaylarken neden transaction?**
+İki tablo birlikte değişiyor: kullanıcıya mağaza adı yazılıyor, başvuru "onaylandı" oluyor. Biri olup diğeri olmazsa (ör. mağazası açık ama başvuru hâlâ bekliyor görünür) veri tutarsız kalır. `db.transaction` ikisini birlikte yapar ya da hiçbirini.
+
+**Aynı mağaza adını iki kişi alabilir mi?**
+Hayır. `helpers/magaza.js` hem açık mağazalara hem bekleyen başvurulara bakar, büyük/küçük harfe bakmaz. SQLite'ın `lower()` fonksiyonu "İ" gibi Türkçe harfleri küçültmediği için karşılaştırma JavaScript'te `toLocaleLowerCase("tr")` ile yapılıyor. Admin onaylarken de tekrar kontrol ediliyor.
+
+**Reddedilen üye ne yapar?**
+Başvuru sayfasında nedeni görür; form eski bilgileriyle dolu gelir, düzeltip tekrar başvurur. Aynı anda sadece bir bekleyen başvuru olabilir. Onay ve red işlem kaydına yazılır, üyeye (sahte) e-posta gider.
+

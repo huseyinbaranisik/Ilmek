@@ -7,6 +7,7 @@ const Kullanici = require("../models/kullanici");
 const Kategori = require("../models/kategori");
 const Siparis = require("../models/siparis");
 const Mesaj = require("../models/mesaj");
+const Basvuru = require("../models/basvuru");
 const { Op } = require("sequelize");
 const { sonGorulme, onlineSayisi } = require("../helpers/canli");
 
@@ -28,6 +29,8 @@ module.exports = async (req, res, next) => {
     res.locals.favoriIdler = [];     // favorilediği ürünlerin id'leri (kalpleri dolu göstermek için)
     res.locals.yeniSiparis = 0;      // satıcının kargoya vermesi gereken sipariş sayısı (menüde rozet)
     res.locals.okunmamisMesaj = 0;   // bana gelen, henüz okumadığım mesaj sayısı (menüde rozet)
+    res.locals.saticiyim = false;    // admin onaylı bir mağazam var mı (menüde "Ürün ekle" ya da "Mağaza aç")
+    res.locals.bekleyenBasvuru = 0;  // admin için: onay bekleyen mağaza başvurusu sayısı
 
     if (req.session.isAuth) {
       const ben = await Kullanici.findByPk(req.session.kullanici.id);
@@ -39,6 +42,8 @@ module.exports = async (req, res, next) => {
       }
       res.locals.kullanici = req.session.kullanici || null;
       if (ben && req.session.isAuth) {
+        res.locals.saticiyim = !!ben.magazaAdi;   // mağaza adı sadece admin onayıyla yazılır
+        if (req.session.kullanici.admin) res.locals.bekleyenBasvuru = await Basvuru.count({ where: { durum: "bekliyor" } });
         const favoriler = await ben.getFavoriler();
         for (const urun of favoriler) res.locals.favoriIdler.push(urun.id);
         res.locals.yeniSiparis = await Siparis.count({ where: { saticiId: ben.id, durum: "hazirlaniyor" } });

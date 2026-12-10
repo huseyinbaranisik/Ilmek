@@ -1,0 +1,46 @@
+<%- include('../partials/ust', { sayfaBaslik: 'Mağaza başvuruları · Admin' }) %>
+<%- include('../partials/admin-menu') %>
+
+<p class="soluk kucuk">Üyeler mağaza açmak için buradan onay ister. Onaylanan üyenin mağaza adı, şehri ve tanıtımı hesabına yazılır, ürün ekleyebilir. Reddederken nedenini yazın; üye başvuru sayfasında görür.</p>
+
+<h2 class="bolum-baslik mt-2">Onay bekleyenler <span class="rozet sari-rozet"><%= bekleyenler.length %></span></h2>
+<div class="d-grid gap-2">
+  <% bekleyenler.forEach(b => { %>
+    <div class="kutu">
+      <div class="d-flex gap-2 align-items-start flex-wrap">
+        <div class="flex-grow-1 min-w-0">
+          <div class="fw-semibold"><%= b.magazaAdi %><% if (b.sehir) { %> <span class="soluk fw-normal">· <%= b.sehir %></span><% } %></div>
+          <div class="soluk kucuk"><%= b.kullanici ? b.kullanici.kullaniciAdi : 'silinmiş üye' %> · üyelik: <%= b.kullanici ? tarihYaz(b.kullanici.createdAt) : '-' %> · başvuru: <%= saatYaz(b.createdAt) %></div>
+          <p class="mt-1 mb-0 not-kutusu"><%= b.hakkinda %></p>
+        </div>
+        <form action="/admin/basvurular/<%= b.id %>/onayla" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn-turuncu"><i class="bi bi-check-lg"></i> Onayla</button>
+        </form>
+      </div>
+      <form action="/admin/basvurular/<%= b.id %>/reddet" method="post" class="d-flex gap-2 mt-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input name="cevap" class="giris-kutu flex-grow-1" maxlength="300" required placeholder="Red nedeni (ör. el örgüsü olmayan ürünler)">
+        <button class="btn-sil">Reddet</button>
+      </form>
+    </div>
+  <% }) %>
+  <% if (bekleyenler.length === 0) { %><p class="soluk">Bekleyen başvuru yok.</p><% } %>
+</div>
+
+<% if (sonuclananlar.length) { %>
+  <h2 class="bolum-baslik">Son sonuçlananlar</h2>
+  <div class="d-grid gap-2">
+    <% sonuclananlar.forEach(b => { const d = DURUMLAR[b.durum] || { ad: b.durum, renk: 'sari' }; %>
+      <div class="satir">
+        <span class="rozet durum-<%= d.renk %>"><%= d.ad %></span>
+        <span class="flex-grow-1 min-w-0">
+          <span class="satir-baslik"><%= b.magazaAdi %></span>
+          <span class="soluk kucuk">· <%= b.kullanici ? b.kullanici.kullaniciAdi : 'silinmiş üye' %> · <%= saatYaz(b.updatedAt) %></span>
+          <% if (b.cevap) { %><span class="d-block soluk kucuk">Neden: <%= b.cevap %></span><% } %>
+        </span>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+<%- include('../partials/alt') %>

@@ -31,6 +31,10 @@ router.get("/galeri", adminController.galeri);
 router.post("/galeri", resimYukle, adminController.galeriEkle);
 router.post("/galeri/:id/sil", adminController.galeriSil);
 
+router.get("/basvurular", adminController.basvurular);              // mağaza başvuruları
+router.post("/basvurular/:id/onayla", adminController.basvuruOnayla);
+router.post("/basvurular/:id/reddet", adminController.basvuruReddet);
+
 router.get("/kullanicilar", adminController.kullanicilar);
 
 router.get("/kayitlar", adminController.kayitlar);   // işlem kaydı (?islem=giris-hatali)

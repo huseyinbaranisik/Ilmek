@@ -9,11 +9,61 @@ const Kullanici = require("../models/kullanici");
 const Siparis = require("../models/siparis");
 const Yorum = require("../models/yorum");
 const Mesaj = require("../models/mesaj");
+const Basvuru = require("../models/basvuru");
+const kaydet = require("../helpers/kayit");
+const { magazaAdiAlinmis } = require("../helpers/magaza");
 const { Op } = require("sequelize");
 const { benzersizSlug } = require("../helpers/slugfield");
 const puanGuncelle = require("../helpers/puan");
 const { dosyaSil, yukleneniSil } = require("../helpers/dosya");
 const { yazi, tamSayi, epostaMi } = require("../helpers/girdi");
+
+// ================= MAĞAZA BAŞVURUSU =================
+// Üye mağaza adını kendisi yazıp satıcı olamaz: başvurur, admin onaylar (controller/admin.js -> basvuruOnayla).
+exports.magazaBasvuru = async (req, res, next) => {
+  try {
+    const ben = await Kullanici.findByPk(req.session.kullanici.id);
+    // En son başvurusu: bekliyor mu, reddedildi mi?
+    const basvuru = await Basvuru.findOne({ where: { kullaniciId: ben.id }, order: [["createdAt", "DESC"], ["id", "DESC"]] });
+    res.render("hesap/magaza-basvuru", { ben: ben, basvuru: basvuru, DURUMLAR: Basvuru.DURUMLAR, form: {} });
+  } catch (hata) {
+    next(hata);
+  }
+};
+
+exports.magazaBasvuruGonder = async (req, res, next) => {
+  try {
+    const ben = await Kullanici.findByPk(req.session.kullanici.id);
+    if (ben.magazaAdi) return res.redirect("/hesap/urunlerim");    // zaten mağazası var
+
+    const bekleyen = await Basvuru.findOne({ where: { kullaniciId: ben.id, durum: "bekliyor" } });
+    if (bekleyen) {
+      req.session.mesaj = { tur: "uyari", metin: "Zaten onay bekleyen bir başvurun var." };
+      return res.redirect("/hesap/magaza-basvuru");
+    }
+
+    const form = {
+      magazaAdi: yazi(req.body.magazaAdi).slice(0, 60),
+      sehir: yazi(req.body.sehir).slice(0, 40),
+      hakkinda: yazi(req.body.hakkinda).slice(0, 1000),
+    };
+    let hata = null;
+    if (form.magazaAdi.length < 3) hata = "Mağaza adı en az 3 karakter olmalı.";
+    else if (form.hakkinda.length < 20) hata = "Kendini biraz anlat (en az 20 karakter): ne örüyorsun, ne kadar zamandır?";
+    else if (await magazaAdiAlinmis(form.magazaAdi, ben.id)) hata = "Bu mağaza adı başka bir üyede var, başka bir ad seç.";
+    if (hata) {
+      const basvuru = await Basvuru.findOne({ where: { kullaniciId: ben.id }, order: [["createdAt", "DESC"], ["id", "DESC"]] });
+      return res.render("hesap/magaza-basvuru", { ben: ben, basvuru: basvuru, DURUMLAR: Basvuru.DURUMLAR, form: form, hata: hata });
+    }
+
+    await Basvuru.create({ ...form, kullaniciId: ben.id });
+    await kaydet(req, "magaza-basvuru", form.magazaAdi);
+    req.session.mesaj = { tur: "basari", metin: "Başvurun alındı. Admin onaylayınca ürün ekleyebileceksin." };
+    res.redirect("/hesap/magaza-basvuru");
+  } catch (hata) {
+    next(hata);
+  }
+};
 
 // ================= ÜRÜNLERİM (satıcı) =================
 exports.urunlerim = async (req, res, next) => {
@@ -419,14 +469,28 @@ exports.bilgilerimKaydet = async (req, res, next) => {
       req.session.mesaj = { tur: "hata", metin: "Geçerli bir e-posta adresi yazın (ornek@site.com)." };
       return res.redirect("/hesap/bilgilerim");
     }
+    // Mağaza adı: mağazası yoksa bu formdan yazılamaz (başvuru gerekir).
+    // Mağazası varsa değiştirebilir ama boş bırakamaz ve başkasının adını alamaz.
+    let magazaAdi = ben.magazaAdi;
+    if (ben.magazaAdi) {
+      const yeniAd = yazi(req.body.magazaAdi).slice(0, 60);
+      if (yeniAd.length >= 3 && yeniAd !== ben.magazaAdi) {
+        if (await magazaAdiAlinmis(yeniAd, ben.id)) {
+          req.session.mesaj = { tur: "hata", metin: "Bu mağaza adı başka bir üyede var." };
+          return res.redirect("/hesap/bilgilerim");
+        }
+        magazaAdi = yeniAd;
+      }
+    }
     await ben.update({
       adSoyad: yazi(req.body.adSoyad).slice(0, 80),
       telefon: telefon,
       eposta: eposta,
       adres: yazi(req.body.adres).slice(0, 500),
-      magazaAdi: yazi(req.body.magazaAdi).slice(0, 60) || null,   // boşsa mağazası yok demek
-      sehir: yazi(req.body.sehir).slice(0, 40),
-      hakkinda: yazi(req.body.hakkinda).slice(0, 1000),
+      magazaAdi: magazaAdi,
+      // Şehir ve hakkında mağaza sayfasında görünür; mağazası olmayanın formunda bu alanlar yok
+      sehir: ben.magazaAdi ? yazi(req.body.sehir).slice(0, 40) : ben.sehir,
+      hakkinda: ben.magazaAdi ? yazi(req.body.hakkinda).slice(0, 1000) : ben.hakkinda,
     });
     req.session.mesaj = { tur: "basari", metin: "Bilgilerin kaydedildi." };
     res.redirect("/hesap/bilgilerim");

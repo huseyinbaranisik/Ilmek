@@ -64,12 +64,18 @@
                 <li><a class="dropdown-item" href="/hesap/bilgilerim"><i class="bi bi-person-vcard"></i> Hesap bilgilerim</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><h6 class="dropdown-header">Mağazam</h6></li>
-                <li><a class="dropdown-item" href="/hesap/gelen-siparisler"><i class="bi bi-inbox"></i> Gelen siparişler <% if (yeniSiparis) { %><span class="rozet sari-rozet"><%= yeniSiparis %></span><% } %></a></li>
-                <li><a class="dropdown-item" href="/hesap/urunlerim"><i class="bi bi-grid"></i> Ürünlerim</a></li>
-                <li><a class="dropdown-item" href="/magaza/<%= kullanici.ad %>"><i class="bi bi-shop-window"></i> Mağaza sayfam</a></li>
+                <% if (saticiyim) { %>
+                  <li><a class="dropdown-item" href="/hesap/gelen-siparisler"><i class="bi bi-inbox"></i> Gelen siparişler <% if (yeniSiparis) { %><span class="rozet sari-rozet"><%= yeniSiparis %></span><% } %></a></li>
+                  <li><a class="dropdown-item" href="/hesap/urunlerim"><i class="bi bi-grid"></i> Ürünlerim</a></li>
+                  <li><a class="dropdown-item" href="/magaza/<%= kullanici.ad %>"><i class="bi bi-shop-window"></i> Mağaza sayfam</a></li>
+                <% } else { %>
+                  <!-- Mağazası yok: satmak için admin onayı gerekiyor -->
+                  <li><a class="dropdown-item" href="/hesap/magaza-basvuru"><i class="bi bi-shop"></i> Mağaza aç</a></li>
+                <% } %>
                 <% if (kullanici.admin) { %>
                   <li><hr class="dropdown-divider"></li>
                   <li><a class="dropdown-item" href="/admin"><i class="bi bi-speedometer2"></i> Admin paneli</a></li>
+                  <% if (bekleyenBasvuru) { %><li><a class="dropdown-item" href="/admin/basvurular"><i class="bi bi-shop"></i> Mağaza başvuruları <span class="rozet sari-rozet"><%= bekleyenBasvuru %></span></a></li><% } %>
                 <% } %>
                 <li><hr class="dropdown-divider"></li>
                 <li>
@@ -80,7 +86,11 @@
                 </li>
               </ul>
             </li>
-            <li class="nav-item ms-lg-2"><a href="/hesap/urun/yeni" class="btn-turuncu"><i class="bi bi-plus-lg"></i> Ürün ekle</a></li>
+            <% if (saticiyim) { %>
+              <li class="nav-item ms-lg-2"><a href="/hesap/urun/yeni" class="btn-turuncu"><i class="bi bi-plus-lg"></i> Ürün ekle</a></li>
+            <% } else if (!kullanici.admin) { %>
+              <li class="nav-item ms-lg-2"><a href="/hesap/magaza-basvuru" class="btn-turuncu"><i class="bi bi-shop"></i> Mağaza aç</a></li>
+            <% } %>
           <% } else { %>
             <li class="nav-item"><a class="nav-link" href="/auth/giris">Giriş yap</a></li>
             <li class="nav-item ms-lg-2"><a href="/auth/kayit" class="btn-turuncu">Üye ol</a></li>

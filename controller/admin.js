@@ -13,6 +13,8 @@ const Duyuru = require("../models/duyuru");
 const Soru = require("../models/soru");
 const Galeri = require("../models/galeri");
 const Kayit = require("../models/kayit");
+const Basvuru = require("../models/basvuru");
+const { magazaAdiAlinmis } = require("../helpers/magaza");
 const { benzersizSlug } = require("../helpers/slugfield");
 const kaydet = require("../helpers/kayit");
 const eposta = require("../helpers/eposta");
@@ -294,6 +296,74 @@ exports.galeriSil = async (req, res, next) => {
       req.session.mesaj = { tur: "basari", metin: "Resim silindi." };
     }
     res.redirect("/admin/galeri");
+  } catch (hata) {
+    next(hata);
+  }
+};
+
+// ---------- Mağaza başvuruları
+// Üye başvurur (controller/hesap.js), admin burada onaylar ya da nedenini yazıp reddeder.
+exports.basvurular = async (req, res, next) => {
+  try {
+    const bekleyenler = await Basvuru.findAll({ where: { durum: "bekliyor" }, include: Kullanici, order: [["createdAt", "ASC"]] });
+    const sonuclananlar = await Basvuru.findAll({
+      where: { durum: { [Op.ne]: "bekliyor" } }, include: Kullanici, order: [["updatedAt", "DESC"]], limit: 20,
+    });
+    res.render("admin/basvurular", { bekleyenler: bekleyenler, sonuclananlar: sonuclananlar, DURUMLAR: Basvuru.DURUMLAR });
+  } catch (hata) {
+    next(hata);
+  }
+};
+
+exports.basvuruOnayla = async (req, res, next) => {
+  try {
+    const basvuru = await Basvuru.findOne({ where: { id: req.params.id, durum: "bekliyor" }, include: Kullanici });
+    if (!basvuru || !basvuru.kullanici) {
+      req.session.mesaj = { tur: "hata", metin: "Başvuru bulunamadı ya da zaten sonuçlandı." };
+      return res.redirect("/admin/basvurular");
+    }
+    if (await magazaAdiAlinmis(basvuru.magazaAdi, basvuru.kullaniciId)) {
+      req.session.mesaj = { tur: "hata", metin: "Bu mağaza adı bu arada başka bir üyeye verilmiş; başvuruyu nedenini yazıp reddedin." };
+      return res.redirect("/admin/basvurular");
+    }
+    // İki tablo birlikte değişiyor: ya ikisi de olur ya hiçbiri (transaction)
+    await db.transaction(async (t) => {
+      await basvuru.kullanici.update({ magazaAdi: basvuru.magazaAdi, sehir: basvuru.sehir, hakkinda: basvuru.hakkinda }, { transaction: t });
+      await basvuru.update({ durum: "onaylandi" }, { transaction: t });
+    });
+    await kaydet(req, "magaza-onay", basvuru.magazaAdi + " (" + basvuru.kullanici.kullaniciAdi + ")");
+    if (basvuru.kullanici.eposta) {
+      eposta.gonder(basvuru.kullanici.eposta, "Mağazan açıldı",
+        "Merhaba " + basvuru.kullanici.kullaniciAdi + ",\n\n\"" + basvuru.magazaAdi + "\" mağazan onaylandı. Artık ürün ekleyebilirsin.\n\nİlmek");
+    }
+    req.session.mesaj = { tur: "basari", metin: basvuru.magazaAdi + " mağazası açıldı." };
+    res.redirect("/admin/basvurular");
+  } catch (hata) {
+    next(hata);
+  }
+};
+
+exports.basvuruReddet = async (req, res, next) => {
+  try {
+    const basvuru = await Basvuru.findOne({ where: { id: req.params.id, durum: "bekliyor" }, include: Kullanici });
+    const cevap = yazi(req.body.cevap).slice(0, 300);
+    if (!basvuru) {
+      req.session.mesaj = { tur: "hata", metin: "Başvuru bulunamadı ya da zaten sonuçlandı." };
+      return res.redirect("/admin/basvurular");
+    }
+    if (!cevap) {
+      req.session.mesaj = { tur: "hata", metin: "Reddederken nedenini yazın; üye başvuru sayfasında görür." };
+      return res.redirect("/admin/basvurular");
+    }
+    await basvuru.update({ durum: "reddedildi", cevap: cevap });
+    const ad = basvuru.kullanici ? basvuru.kullanici.kullaniciAdi : "?";
+    await kaydet(req, "magaza-red", basvuru.magazaAdi + " (" + ad + "): " + cevap);
+    if (basvuru.kullanici && basvuru.kullanici.eposta) {
+      eposta.gonder(basvuru.kullanici.eposta, "Mağaza başvurun hakkında",
+        "Merhaba " + ad + ",\n\n\"" + basvuru.magazaAdi + "\" başvurun şu nedenle onaylanmadı:\n" + cevap + "\n\nDüzeltip tekrar başvurabilirsin.\n\nİlmek");
+    }
+    req.session.mesaj = { tur: "basari", metin: "Başvuru reddedildi." };
+    res.redirect("/admin/basvurular");
   } catch (hata) {
     next(hata);
   }

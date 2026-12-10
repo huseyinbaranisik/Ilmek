@@ -94,6 +94,48 @@ tk = await u.token('/auth/kayit');
 r = await u.form('/auth/kayit', { kullaniciAdi: 'testuye', sifre: 'abcdef' }, tk);
 sonuc('kayıt', r.durum === 302 && r.yer === '/', r.yer);
 
+// Mağaza başvurusu: yeni üye ürün ekleyemez, önce admin onayı gerekir
+r = await u.istek('/hesap/urun/yeni');
+sonuc('mağazası olmayan ürün formuna giremez -> başvuru', r.durum === 302 && r.yer === '/hesap/magaza-basvuru', r.yer);
+sonuc('menüde "Ürün ekle" yerine "Mağaza aç"', (await u.istek('/')).metin.includes('href="/hesap/magaza-basvuru" class="btn-turuncu"'));
+tk = await u.token('/hesap/bilgilerim');
+await u.form('/hesap/bilgilerim', { magazaAdi: 'Kaçak Mağaza', sehir: 'X' }, tk);
+r = await u.istek('/hesap/urun/yeni');
+sonuc('hesap bilgilerinden mağaza adı yazılamaz', r.yer === '/hesap/magaza-basvuru', r.yer);
+tk = await u.token('/hesap/magaza-basvuru');
+r = await u.form('/hesap/magaza-basvuru', { magazaAdi: "ayşe'nin ilmekleri", sehir: 'Bursa', hakkinda: 'Beş yıldır bere ve atkı örüyorum, yün seviyorum.' }, tk);
+sonuc('başkasının mağaza adı alınamaz', r.durum === 200 && r.metin.includes('başka bir üyede var'));
+r = await u.form('/hesap/magaza-basvuru', { magazaAdi: 'Test Atölye', sehir: 'Bursa', hakkinda: 'kısa' }, tk);
+sonuc('kısa tanıtım reddedilir', r.durum === 200 && r.metin.includes('en az 20 karakter'));
+r = await u.form('/hesap/magaza-basvuru', { magazaAdi: 'Test Atölye', sehir: 'Bursa', hakkinda: 'Beş yıldır bere ve atkı örüyorum, yün seviyorum.' }, tk);
+sonuc('başvuru gönderildi', r.durum === 302 && (await u.istek('/hesap/magaza-basvuru')).metin.includes('onayı bekliyor'));
+r = await u.form('/hesap/magaza-basvuru', { magazaAdi: 'İkinci Ad', sehir: 'Bursa', hakkinda: 'Beş yıldır bere ve atkı örüyorum, yün seviyorum.' }, tk);
+sonuc('bekleyen varken ikinci başvuru olmaz', (await u.istek('/hesap/magaza-basvuru')).metin.includes('Zaten onay bekleyen'));
+sonuc('onaydan önce hâlâ ürün eklenemez', (await u.istek('/hesap/urunlerim')).yer === '/hesap/magaza-basvuru');
+sonuc('üye başvuruyu kendisi onaylayamaz (403)', (await u.form('/admin/basvurular/1/onayla', {}, tk)).durum === 403);
+
+const ady = istemci();
+await ady.giris('admin', 'admin123');
+let bsayfa = (await ady.istek('/admin/basvurular')).metin;
+sonuc('admin başvuruları görür (seed + yeni)', bsayfa.includes('Test Atölye') && bsayfa.includes("Can&#39;ın Örgüleri"));
+// Başvurunun id'si: adının geçtiği yerden sonraki ilk "onayla" adresi
+const basvuruIdBul = ad => bsayfa.slice(bsayfa.indexOf(ad)).match(/\/admin\/basvurular\/(\d+)\/onayla/)[1];
+const testBasvuruId = basvuruIdBul('Test Atölye');
+const canBasvuruId = basvuruIdBul('Can&#39;ın Örgüleri');
+let ytk = await ady.token('/admin/basvurular');
+r = await ady.form('/admin/basvurular/' + canBasvuruId + '/reddet', { cevap: '' }, ytk);
+sonuc('nedensiz reddedilmez', (await ady.istek('/admin/basvurular')).metin.includes('nedenini yazın'));
+r = await ady.form('/admin/basvurular/' + testBasvuruId + '/onayla', {}, ytk);
+sonuc('admin onayladı', r.durum === 302 && (await ady.istek('/admin/basvurular')).metin.includes('Test Atölye mağazası açıldı'));
+r = await ady.form('/admin/basvurular/' + testBasvuruId + '/onayla', {}, ytk);
+sonuc('aynı başvuru iki kez onaylanmaz', (await ady.istek('/admin/basvurular')).metin.includes('zaten sonuçlandı'));
+r = await ady.form('/admin/basvurular/' + canBasvuruId + '/reddet', { cevap: 'Örnek ürün fotoğrafı ekleyip tekrar başvurun.' }, ytk);
+sonuc('admin nedenini yazıp reddetti', r.durum === 302);
+const cg = istemci(); await cg.giris('can', '123456');
+sonuc('reddedilen üye nedeni görür', (await cg.istek('/hesap/magaza-basvuru')).metin.includes('Örnek ürün fotoğrafı ekleyip'));
+sonuc('onay ve red işlem kaydında', (await ady.istek('/admin/kayitlar')).metin.includes('Mağaza onayı'));
+sonuc('onaylanan üyenin menüsünde "Ürün ekle"', (await u.istek('/')).metin.includes('href="/hesap/urun/yeni" class="btn-turuncu"'));
+
 // Ürün ekleme: resimli form (multipart), CSRF anahtarı adreste
 tk = await u.token('/hesap/urun/yeni');
 const kategoriId = (await u.istek('/hesap/urun/yeni')).metin.match(/<option value="(\d+)"/)[1];

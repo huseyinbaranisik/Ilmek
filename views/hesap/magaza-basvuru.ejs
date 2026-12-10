@@ -1,0 +1,50 @@
+<%- include('../partials/ust', { sayfaBaslik: 'Mağaza aç' }) %>
+<% const bekliyor = basvuru && basvuru.durum === 'bekliyor'; %>
+<div class="kutu form-kutu genis">
+  <h1 class="fs-3 mb-1"><i class="bi bi-shop"></i> Mağaza aç</h1>
+  <p class="soluk kucuk">İlmek'te sadece el örgüsü satılıyor. Başvurunu admin okur; onaylanınca mağazan açılır ve ürün ekleyebilirsin.</p>
+
+  <% if (ben.magazaAdi) { %>
+    <div class="bilgi basari"><i class="bi bi-check-circle"></i> <span><b><%= ben.magazaAdi %></b> mağazan açık.
+      <a href="/hesap/urun/yeni" class="fw-semibold">Ürün ekle</a> · <a href="/magaza/<%= ben.kullaniciAdi %>">Mağaza sayfam</a></span></div>
+
+  <% } else if (bekliyor) { %>
+    <!-- Bekleyen başvuru varken yeni form gösterilmez -->
+    <div class="bilgi uyari"><i class="bi bi-hourglass-split"></i> <span><b><%= basvuru.magazaAdi %></b> başvurun admin onayı bekliyor (<%= tarihYaz(basvuru.createdAt) %>).</span></div>
+    <div class="kutu mt-2">
+      <div class="soluk kucuk">Gönderdiğin bilgiler</div>
+      <div class="fw-semibold"><%= basvuru.magazaAdi %><% if (basvuru.sehir) { %> <span class="soluk fw-normal">· <%= basvuru.sehir %></span><% } %></div>
+      <p class="mb-0 not-kutusu"><%= basvuru.hakkinda %></p>
+    </div>
+
+  <% } else { %>
+    <% if (basvuru && basvuru.durum === 'reddedildi') { %>
+      <div class="bilgi hata"><i class="bi bi-x-circle"></i> <span><b><%= basvuru.magazaAdi %></b> başvurun onaylanmadı. Neden: <%= basvuru.cevap %> Düzeltip tekrar başvurabilirsin.</span></div>
+    <% } %>
+    <% if (typeof hata !== 'undefined' && hata) { %><div class="bilgi hata"><i class="bi bi-exclamation-circle"></i> <span><%= hata %></span></div><% } %>
+
+    <% const eski = basvuru && basvuru.durum === 'reddedildi' ? basvuru : {}; %>
+    <form action="/hesap/magaza-basvuru" method="post" class="d-grid gap-3 mt-2">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="row g-2">
+        <div class="col-sm-8">
+          <label class="form-etiket" for="magazaAdi">Mağaza adı</label>
+          <input name="magazaAdi" id="magazaAdi" class="giris-kutu w-100" minlength="3" maxlength="60" required
+            value="<%= form.magazaAdi || eski.magazaAdi || '' %>" placeholder="Örn: Nine'nin Şişleri">
+        </div>
+        <div class="col-sm-4">
+          <label class="form-etiket" for="sehir">Şehir</label>
+          <input name="sehir" id="sehir" class="giris-kutu w-100" maxlength="40" value="<%= form.sehir || eski.sehir || ben.sehir || '' %>">
+        </div>
+        <div class="col-12">
+          <label class="form-etiket" for="hakkinda">Kendini anlat</label>
+          <textarea name="hakkinda" id="hakkinda" class="giris-kutu w-100" rows="4" minlength="20" maxlength="1000" required
+            placeholder="Ne örüyorsun, ne kadar zamandır? Hangi iplikleri kullanıyorsun?"><%= form.hakkinda || eski.hakkinda || '' %></textarea>
+          <div class="soluk kucuk mt-1">Bu yazı onaylanınca mağaza sayfanda "hakkında" olarak görünür.</div>
+        </div>
+      </div>
+      <div><button class="btn-turuncu buyuk"><i class="bi bi-send"></i> Başvuruyu gönder</button></div>
+    </form>
+  <% } %>
+</div>
+<%- include('../partials/alt') %>

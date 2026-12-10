@@ -28,6 +28,9 @@ Kayit.ISLEMLER = {
   "soru-sil":       { ad: "S.S.S. silme",         renk: "kirmizi" },
   "galeri-ekle":    { ad: "Galeriye ekleme",      renk: "yesil" },
   "galeri-sil":     { ad: "Galeriden silme",      renk: "kirmizi" },
+  "magaza-basvuru": { ad: "Mağaza başvurusu",     renk: "mavi" },
+  "magaza-onay":    { ad: "Mağaza onayı",         renk: "yesil" },
+  "magaza-red":     { ad: "Mağaza reddi",         renk: "kirmizi" },
 };
 
 module.exports = Kayit;

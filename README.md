@@ -1,4 +1,4 @@
-<img src="docs/hero.png" alt="İlmek: a hand-knitted marketplace. Left: the logo, the title, a short description and three facts, 160 products, 8 categories and 117 checks. Right: the real home page in its light theme, with the hero card, the announcement strip and the category cards." width="100%">
+<img src="docs/hero.png" alt="İlmek: a hand-knitted marketplace. Left: the logo, the title, a short description and three facts, 160 products, 8 categories and 134 checks. Right: the real home page in its light theme, with the hero card, the announcement strip and the category cards." width="100%">
 
 <p align="center">
   <a href="#demo">Demo</a> ·
@@ -34,7 +34,7 @@ It is my term project for MYAZ470 Internet and Web Programming, built with the c
 <table>
   <tr><td><b>Shop without an account</b></td><td>The cart lives in the browser (<code>localStorage</code>), so guests can fill it and check out. They type their address and card at checkout and can look up the order later with its number and e-mail.</td></tr>
   <tr><td><b>Members check out faster</b></td><td>A member's name, phone and address are saved on the first purchase; after that, checkout asks only for the card.</td></tr>
-  <tr><td><b>Knitters run a shop</b></td><td>Every member can list products with a photo, yarn type and knitting time. New and edited products wait for admin approval. Orders move from preparing to shipped to delivered.</td></tr>
+  <tr><td><b>Knitters run a shop</b></td><td>A member applies for a shop with a name and a short intro; the admin approves it or rejects it with a reason. After that the knitter lists products with a photo, yarn type and knitting time. New and edited products wait for admin approval. Orders move from preparing to shipped to delivered.</td></tr>
   <tr><td><b>Talk to the knitter</b></td><td>Each order line has its own conversation between buyer and knitter ("Can the sleeves be longer?"). Unread messages show as a badge in the menu and are marked read when opened.</td></tr>
   <tr><td><b>Honest reviews</b></td><td>Only a member who received the product can rate it (1–5) and write a review. The average is kept on the product.</td></tr>
   <tr><td><b>Find things</b></td><td>8 categories with 20 products each, search, yarn filters, a price range, sorting, 24 products per page and same-category suggestions on each product page.</td></tr>
@@ -77,7 +77,7 @@ The project follows the course's MVC layout:
 
 <p align="center"><img src="docs/test.png" alt="Fig. 4: real output of npm test: the last checks, gallery albums, admin upload and file deletion, all OK, and the line Bütün kontroller geçti." width="100%"></p>
 
-<p align="center"><sub><b>Fig. 4</b> · Real <code>npm test</code> output on a fresh database: 117 checks passed. The full log is in <a href="docs/kaynak/test.txt"><code>docs/kaynak/test.txt</code></a>.</sub></p>
+<p align="center"><sub><b>Fig. 4</b> · Real <code>npm test</code> output on a fresh database: 134 checks passed. The full log is in <a href="docs/kaynak/test.txt"><code>docs/kaynak/test.txt</code></a>.</sub></p>
 
 ## Course requirements
 
@@ -154,7 +154,7 @@ README figures: `sh tools/ekran-goruntuleri.sh` takes the screenshots, `sh tools
 
 ## Türkçe
 
-**İlmek**, el örgüsü ürünlerin pazar yeri: kazak, bere, atkı, bebek patiği, amigurumi ve daha fazlası. Örgücüler kendi mağazasını açar, ürünlerini kullandıkları iplik ve kaç günde örüleceğiyle ekler. Üye olan da olmayan da satın alabilir.
+**İlmek**, el örgüsü ürünlerin pazar yeri: kazak, bere, atkı, bebek patiği, amigurumi ve daha fazlası. Örgücüler admin onayıyla mağaza açar, ürünlerini kullandıkları iplik ve kaç günde örüleceğiyle ekler. Üye olan da olmayan da satın alabilir.
 
 MYAZ470 İnternet ve Web Programlama dersinin dönem projesi; dersteki teknolojilerle yapıldı.
 
@@ -169,7 +169,7 @@ MYAZ470 İnternet ve Web Programlama dersinin dönem projesi; dersteki teknoloji
 <table>
   <tr><td><b>Üye olmadan alışveriş</b></td><td>Sepet tarayıcıda (<code>localStorage</code>) durur, misafir de sepet doldurup ödeme yapabilir. Adresini ve kartını ödemede yazar, siparişini sonra numarası ve e-postasıyla sorgular.</td></tr>
   <tr><td><b>Üyeye hızlı ödeme</b></td><td>Üyenin adı, telefonu ve adresi ilk alışverişte kaydedilir; sonraki alışverişlerde sadece kart sorulur.</td></tr>
-  <tr><td><b>Örgücünün mağazası</b></td><td>Her üye fotoğraf, iplik türü ve örülme süresiyle ürün ekleyebilir. Yeni ve düzenlenen ürünler admin onayı bekler. Siparişler hazırlanıyor → kargoda → teslim edildi diye ilerler.</td></tr>
+  <tr><td><b>Örgücünün mağazası</b></td><td>Üye mağaza adı ve kısa bir tanıtımla başvurur; admin onaylar ya da nedenini yazıp reddeder. Mağazası açılan örgücü fotoğraf, iplik türü ve örülme süresiyle ürün ekler. Yeni ve düzenlenen ürünler de admin onayı bekler. Siparişler hazırlanıyor → kargoda → teslim edildi diye ilerler.</td></tr>
   <tr><td><b>Örgücüyle yazışma</b></td><td>Her sipariş satırının altında alıcı ile örgücü yazışır ("Kolları biraz uzun olabilir mi?"). Okunmamış mesajlar menüde rozet olarak görünür, açılınca okundu olur.</td></tr>
   <tr><td><b>Gerçek yorumlar</b></td><td>Sadece ürünü teslim almış üye 1–5 puan verip yorum yazabilir. Ortalama puan üründe tutulur.</td></tr>
   <tr><td><b>Arama ve süzme</b></td><td>Her birinde 20 ürün olan 8 kategori, arama, iplik süzgeci, fiyat aralığı, sıralama, sayfa başına 24 ürün ve her ürün sayfasında aynı kategoriden öneriler.</td></tr>
@@ -197,7 +197,7 @@ Dersteki MVC yapısı: `models/` tablolar, `routes/` adresler, `controller/` her
 | Giriş kilidi ve online sayısı hafızada | Basit ve hızlı; sunucu yeniden başlayınca sıfırlanır, ders projesi için yeterli. |
 | Koyu tema CSS değişkenlerinden | Bütün renkler değişken; `[data-tema="koyu"]` onları değiştirir, sayfalara dokunmak gerekmedi. |
 
-Şekil 4: boş veritabanında gerçek `npm test` çıktısı, 117 kontrolün hepsi geçti.
+Şekil 4: boş veritabanında gerçek `npm test` çıktısı, 134 kontrolün hepsi geçti.
 
 ### Ders kriterleri
 

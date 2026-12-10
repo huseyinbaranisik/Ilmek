@@ -20,7 +20,7 @@
   <% if (kendisiMi) { %>
     <div class="d-flex flex-column gap-2">
       <a href="/hesap/bilgilerim" class="btn-cizgi"><i class="bi bi-gear"></i> Mağaza bilgileri</a>
-      <a href="/hesap/urun/yeni" class="btn-turuncu"><i class="bi bi-plus-lg"></i> Ürün ekle</a>
+      <% if (saticiyim) { %><a href="/hesap/urun/yeni" class="btn-turuncu"><i class="bi bi-plus-lg"></i> Ürün ekle</a><% } else { %><a href="/hesap/magaza-basvuru" class="btn-turuncu"><i class="bi bi-shop"></i> Mağaza aç</a><% } %>
     </div>
   <% } %>
 </section>
@@ -31,7 +31,7 @@
 </div>
 <% if (urunler.length === 0) { %>
   <div class="bos-durum"><i class="bi bi-shop-window"></i><p>Bu mağazada henüz ürün yok.</p>
-    <% if (kendisiMi) { %><a href="/hesap/urun/yeni" class="btn-turuncu">İlk ürününü ekle</a><% } %>
+    <% if (kendisiMi) { %><a href="<%= saticiyim ? '/hesap/urun/yeni' : '/hesap/magaza-basvuru' %>" class="btn-turuncu"><%= saticiyim ? 'İlk ürününü ekle' : 'Mağaza aç' %></a><% } %>
   </div>
 <% } %>
 

@@ -1,4 +1,4 @@
-> npm test   (06.12.2026, boş veritabanı)
+> npm test   (10.12.2026, boş veritabanı)
 
 OK   misafir hesap sayfasına giremez -> girişe /auth/giris?url=%2Fhesap%2Furunlerim
 OK   yanlış CSRF -> 403 
@@ -20,6 +20,23 @@ OK   benzer ürünler aynı kategoriden, tekrar yok 8 benzer
 OK   girişte büyük/küçük harf ve boşluk önemsiz /
 OK   yanlış şifreyle giriş olmuyor 
 OK   kayıt /
+OK   mağazası olmayan ürün formuna giremez -> başvuru /hesap/magaza-basvuru
+OK   menüde "Ürün ekle" yerine "Mağaza aç" 
+OK   hesap bilgilerinden mağaza adı yazılamaz /hesap/magaza-basvuru
+OK   başkasının mağaza adı alınamaz 
+OK   kısa tanıtım reddedilir 
+OK   başvuru gönderildi 
+OK   bekleyen varken ikinci başvuru olmaz 
+OK   onaydan önce hâlâ ürün eklenemez 
+OK   üye başvuruyu kendisi onaylayamaz (403) 
+OK   admin başvuruları görür (seed + yeni) 
+OK   nedensiz reddedilmez 
+OK   admin onayladı 
+OK   aynı başvuru iki kez onaylanmaz 
+OK   admin nedenini yazıp reddetti 
+OK   reddedilen üye nedeni görür 
+OK   onay ve red işlem kaydında 
+OK   onaylanan üyenin menüsünde "Ürün ekle" 
 OK   ürün eklendi -> ürünlerim /hesap/urunlerim
 OK   ürünlerimde "Onay bekliyor" 
 OK   XSS kaçırıldı 
@@ -31,16 +48,16 @@ OK   süresi geçmiş kart reddedildi
 OK   stoktan fazla adet reddedildi 
 OK   boş sepet reddedildi 
 OK   misafir adres yazmadan ödeyemez 
-OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1796577300596
+OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1796889526525
 OK   teşekkür sayfası, toplam veritabanı fiyatıyla (2x220 + 240 = 680) 
 OK   kartın sadece son 4 hanesi görünüyor 
 OK   başkası sipariş sayfasını göremez (404) 
 OK   sorgulama: yanlış e-posta reddedildi 
 OK   sorgulama: numara + e-posta doğru -> sipariş 
 OK   üye ilk alışverişte adres formunu görüyor 
-OK   üye ödemesi /siparis/IL-1796577300770
+OK   üye ödemesi /siparis/IL-1796889526836
 OK   ikinci alışverişte adres sorulmuyor (hesapta kayıtlı) 
-OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1796577300821
+OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1796889526939
 OK   siparişlerimde "Hazırlanıyor" 
 OK   teslim almadan yorum yazılamaz 
 OK   favoriye ekle (JSON) 
@@ -68,7 +85,7 @@ OK   galeri: büyük görünümde önceki/sonraki ve sayaç
 OK   galeri: örgücünün mağazasına bağlantı 
 OK   galeri: albüm süzgeci (sadece İplikler) {"İplikler":7}
 OK   galeri: olmayan albüm -> hepsi 
-OK   galeri: admin resmi albüme ekledi /img/yuklenen/1796577302414-351762.png
+OK   galeri: admin resmi albüme ekledi /img/yuklenen/1796889529575-471640.png
 OK   galeri: yüklenen dosya klasörden açılıyor 
 OK   galeri: albüm seçilmeden eklenmez 
 OK   galeri: silinince dosya da silindi (404) 

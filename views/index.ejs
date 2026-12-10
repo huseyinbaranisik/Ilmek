@@ -8,7 +8,7 @@
     <p>Kazaklar, bereler, bebek patikleri, amigurumiler... Elde örülmüş ürünleri doğrudan örgücüsünden al. Ya da sen de mağazanı aç, ördüklerini sat.</p>
     <div class="d-flex gap-2 flex-wrap">
       <a href="/urunler" class="btn-turuncu buyuk">Örgülere göz at</a>
-      <a href="<%= kullanici ? '/hesap/urun/yeni' : '/auth/kayit' %>" class="btn-cizgi buyuk">Örgülerini sat</a>
+      <a href="<%= !kullanici ? '/auth/kayit' : (saticiyim ? '/hesap/urun/yeni' : '/hesap/magaza-basvuru') %>" class="btn-cizgi buyuk">Örgülerini sat</a>
     </div>
   </div>
   <div class="vitrin-resimler" aria-hidden="true">
