@@ -147,7 +147,7 @@ README figures: `sh tools/ekran-goruntuleri.sh` takes the screenshots, `sh tools
 ## Credits
 
 - Product and gallery photos: [Unsplash](https://unsplash.com) (Unsplash License). Every photo and photographer is listed in [`CREDITS.md`](CREDITS.md).
-- Fonts: [Fraunces](https://fonts.google.com/specimen/Fraunces), [Inter](https://fonts.google.com/specimen/Inter) and [Caveat](https://fonts.google.com/specimen/Caveat) (SIL OFL), served locally through Fontsource.
+- Fonts: [Fraunces](https://fonts.google.com/specimen/Fraunces) and [Inter](https://fonts.google.com/specimen/Inter) (SIL OFL), served locally through Fontsource.
 - [Bootstrap 5](https://getbootstrap.com) and [Bootstrap Icons](https://icons.getbootstrap.com) (MIT).
 
 ---
@@ -240,5 +240,5 @@ README görselleri: `sh tools/ekran-goruntuleri.sh` ekran görüntülerini alır
 ### Emeği geçenler
 
 - Ürün ve galeri fotoğrafları: [Unsplash](https://unsplash.com) (Unsplash Lisansı). Her fotoğraf ve fotoğrafçısı [`CREDITS.md`](CREDITS.md) içinde.
-- Yazı tipleri: [Fraunces](https://fonts.google.com/specimen/Fraunces), [Inter](https://fonts.google.com/specimen/Inter) ve [Caveat](https://fonts.google.com/specimen/Caveat) (SIL OFL), Fontsource ile yerelden sunuluyor.
+- Yazı tipleri: [Fraunces](https://fonts.google.com/specimen/Fraunces) ve [Inter](https://fonts.google.com/specimen/Inter) (SIL OFL), Fontsource ile yerelden sunuluyor.
 - [Bootstrap 5](https://getbootstrap.com) ve [Bootstrap Icons](https://icons.getbootstrap.com) (MIT).

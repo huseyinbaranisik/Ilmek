@@ -67,7 +67,6 @@ app.use("/vendor/bootstrap", express.static(path.join(__dirname, "node_modules/b
 app.use("/vendor/icons", express.static(path.join(__dirname, "node_modules/bootstrap-icons/font")));
 app.use("/vendor/inter", express.static(path.join(__dirname, "node_modules/@fontsource-variable/inter")));       // yazı tipleri
 app.use("/vendor/fraunces", express.static(path.join(__dirname, "node_modules/@fontsource-variable/fraunces")));
-app.use("/vendor/caveat", express.static(path.join(__dirname, "node_modules/@fontsource/caveat")));
 
 // ---------- Middleware ----------
 app.use(bodyParser.urlencoded({ extended: true })); // form verileri
