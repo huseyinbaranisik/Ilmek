@@ -42,7 +42,7 @@ It is my term project for MYAZ470 Internet and Web Programming, built with the c
   <tr><td><b>Admin panel</b></td><td>Approve products, manage categories, announcements, FAQ and gallery, see all orders and users, total sales and orders by status.</td></tr>
   <tr><td><b>Security</b></td><td>Five wrong passwords lock that login for 10 minutes. Security headers with <code>helmet</code> (Content-Security-Policy, no framing). An audit log records every admin action and every sign-in, successful or not, with time and address.</td></tr>
   <tr><td><b>Forgot password</b></td><td>A random, single-use reset link valid for 30 minutes. Only its SHA-256 hash is stored. The e-mail is a mock: it lands in an admin "test mailbox" and the server console.</td></tr>
-  <tr><td><b>Site info</b></td><td>Visitor counter, online users, announcements, FAQ, a site map with open/close sections and a readable XML tab, and <code>sitemap.xml</code>.</td></tr>
+  <tr><td><b>Site info</b></td><td>Visitor counter, online users, announcements, FAQ, a tree site map whose branches open and close, and a <code>sitemap.xml</code> that shows as a readable table in the browser.</td></tr>
   <tr><td><b>Light and dark</b></td><td>A sun/moon button in the menu. It follows the computer's setting until you choose, then remembers your choice.</td></tr>
 </table>
 
@@ -83,7 +83,7 @@ The project follows the course's MVC layout:
 
 | Requirement | Where |
 |---|---|
-| Site map | `/site-haritasi` for people (tabs: tree and XML table), `/sitemap.xml` for search engines |
+| Site map | `/site-haritasi` for people (a tree, branches open and close), `/sitemap.xml` for search engines (drawn as a table in the browser) |
 | Visitor counter | Footer and admin panel; each new session counts once |
 | Online users | Footer and admin panel; anyone seen in the last 60 seconds |
 | Announcements | `/duyurular`, the strip on the home page, added from the admin panel |
@@ -177,7 +177,7 @@ MYAZ470 İnternet ve Web Programlama dersinin dönem projesi; dersteki teknoloji
   <tr><td><b>Güvenlik</b></td><td>5 yanlış şifreden sonra o giriş 10 dakika kilitlenir. <code>helmet</code> ile güvenlik başlıkları (Content-Security-Policy, başka sitede çerçeveye alınamama). İşlem kaydı, her admin işlemini ve başarılı ya da hatalı her girişi zaman ve adresle tutar.</td></tr>
   <tr><td><b>Şifremi unuttum</b></td><td>30 dakika geçerli, tek kullanımlık, rastgele bir bağlantı. Veritabanında sadece SHA-256 özeti durur. E-posta sahte: admin panelindeki "deneme posta kutusu"na ve sunucu konsoluna düşer.</td></tr>
   <tr><td><b>Admin paneli</b></td><td>Ürün onayı; kategori, duyuru, S.S.S. ve galeri yönetimi; bütün siparişler ve kullanıcılar, toplam satış ve duruma göre siparişler.</td></tr>
-  <tr><td><b>Site bilgileri</b></td><td>Ziyaretçi sayacı, çevrimiçi sayısı, duyurular, S.S.S., bölümleri açılıp kapanan site haritası, okunur XML sekmesi ve <code>sitemap.xml</code>.</td></tr>
+  <tr><td><b>Site bilgileri</b></td><td>Ziyaretçi sayacı, çevrimiçi sayısı, duyurular, S.S.S., dalları açılıp kapanan ağaç site haritası ve tarayıcıda tablo olarak görünen <code>sitemap.xml</code>.</td></tr>
   <tr><td><b>Açık ve koyu tema</b></td><td>Menüde ay/güneş düğmesi. Seçim yapılana kadar bilgisayarın ayarına uyar, sonra seçimi hatırlar.</td></tr>
 </table>
 
@@ -203,7 +203,7 @@ Dersteki MVC yapısı: `models/` tablolar, `routes/` adresler, `controller/` her
 
 | Kriter | Nerede |
 |---|---|
-| Site haritası | `/site-haritasi` (ziyaretçiler için; ağaç ve XML tablosu sekmeleri), `/sitemap.xml` (arama motorları için) |
+| Site haritası | `/site-haritasi` (ziyaretçiler için; dalları açılıp kapanan ağaç), `/sitemap.xml` (arama motorları için; tarayıcıda tablo olarak görünür) |
 | Ziyaretçi sayacı | Sayfanın altı ve admin paneli; her yeni oturum bir kez sayılır |
 | Online kullanıcı sayısı | Sayfanın altı ve admin paneli; son 60 saniyede görülenler |
 | Duyuru modülü | `/duyurular`, ana sayfadaki şerit, admin panelinden ekleme |

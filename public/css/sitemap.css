@@ -1,0 +1,46 @@
+/* ============================================================
+   /sitemap.xml tarayıcıda açılınca görünen sayfa (public/js/sitemap.js çizer)
+   Renkler ve koyu tema stil.css'teki değişkenlerden gelir.
+   ============================================================ */
+.xml-sayfa { max-width: 1000px; margin: 0 auto; padding: 28px 20px 60px; }
+.xml-ust { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 28px; }
+.xml-logo { display: inline-flex; align-items: center; gap: 10px; font-family: "Fraunces Variable", serif; font-size: 26px; font-weight: 700; color: var(--yazi); }
+.xml-logo img { width: 36px; height: 36px; }
+.xml-sayfa h1 { font-family: "Fraunces Variable", serif; font-size: clamp(30px, 4vw, 40px); font-weight: 600; margin: 0 0 6px; }
+.xml-sayfa > p { max-width: 720px; }
+
+.xml-ozet { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 12px; }
+.xml-cip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+  background: var(--kagit); border: 1px solid var(--cizgi); font-size: 13px; }
+.xml-cip .bi { color: var(--turuncu); }
+.xml-araclar { display: flex; gap: 8px; margin-bottom: 16px; }
+.kucuk-dugme { padding: 6px 14px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+.xml-gruplar { display: grid; gap: 12px; }
+.grup { background: var(--kagit); border: 1px solid var(--cizgi); border-radius: 14px; padding: 0 16px; min-width: 0; }
+.grup > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 0; font-weight: 600; user-select: none; }
+.grup > summary::-webkit-details-marker { display: none; }
+.grup > summary .bi:first-child { color: var(--turuncu); font-size: 18px; }
+.grup > summary::after { content: "\F282"; font-family: "bootstrap-icons"; margin-left: auto; color: var(--soluk); transition: transform .2s; }
+.grup[open] > summary::after { transform: rotate(180deg); }
+.grup[open] > summary { border-bottom: 1px dashed var(--cizgi); }
+.grup[open] { padding-bottom: 8px; }
+.sayi { background: var(--kraft); color: var(--yazi); border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 600; }
+
+.kaydir { overflow-x: auto; }
+.grup table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.grup th { text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--soluk);
+  padding: 10px; border-bottom: 1.5px solid var(--cizgi); white-space: nowrap; }
+.grup td { padding: 8px 10px; border-bottom: 1px solid var(--cizgi); vertical-align: middle; }
+.grup tbody tr:last-child td { border-bottom: 0; }
+.grup tbody tr:hover { background: var(--zemin); }
+.adres { font-family: ui-monospace, Consolas, monospace; font-size: 13px; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+.oncelik { display: inline-block; width: 56px; height: 6px; border-radius: 99px; background: var(--cizgi); vertical-align: middle; overflow: hidden; }
+.oncelik > span { display: block; height: 100%; background: var(--turuncu); }
+.xml-not { margin-top: 20px; }
+
+@media (max-width: 575px) {
+  .tel-gizle { display: none; }   /* telefonda tarih ve sıklık sütunları gizli */
+  .grup td, .grup th { padding: 8px 6px; }
+}

@@ -348,13 +348,9 @@ exports.soruGonder = async (req, res, next) => {
 };
 
 // ---------- Site haritası ----------
-// Site haritası sayfası: iki sekme.
-//  ?sekme=harita (varsayılan): sitenin ağacı, her bölüm açılıp kapanır (<details>)
-//  ?sekme=xml: /sitemap.xml'deki adreslerin okunur hali (tablo, gruplar açılıp kapanır)
-// Sekme adresle seçildiği için JavaScript olmadan da çalışır, bağlantı olarak paylaşılabilir.
+// Site haritası sayfası (ziyaretçiler için): sitenin ağacı, alt dallar açılıp kapanır
 exports.siteHaritasi = async (req, res, next) => {
   try {
-    const sekme = req.query.sekme === "xml" ? "xml" : "harita";
     const kategoriler = await Kategori.findAll({
       include: { model: Urun, where: { onayli: true }, required: false },
       order: [["id", "ASC"], [Urun, "baslik", "ASC"]],
@@ -364,13 +360,7 @@ exports.siteHaritasi = async (req, res, next) => {
       order: [["kullaniciAdi", "ASC"]],
     });
     const duyurular = await Duyuru.findAll({ order: [["tarih", "DESC"]] });
-    const gruplar = await haritaGruplari();
-    let toplam = 0;
-    for (const g of gruplar) toplam = toplam + g.adresler.length;
-    res.render("site-haritasi", {
-      sekme: sekme, kategoriler: kategoriler, magazalar: magazalar, duyurular: duyurular,
-      gruplar: gruplar, toplam: toplam, xmlTarih: xmlTarih,
-    });
+    res.render("site-haritasi", { kategoriler: kategoriler, magazalar: magazalar, duyurular: duyurular });
   } catch (hata) {
     next(hata);
   }
@@ -382,16 +372,18 @@ function xmlKacir(metin) {
 }
 
 // /sitemap.xml: arama motorları için (sitemaps.org biçimi).
-// Not: Chrome 156'dan beri tarayıcılar XML'i XSL ile süsleyemiyor; insanlar için okunur hali
-// /site-haritasi?sekme=xml sayfasında. İkisi de helpers/harita.js'teki aynı listeyi kullanır.
+// Tarayıcıda açılınca düz kod gibi görünmesin diye XML'e public/js/sitemap.js bağlı: betik <url>'leri okuyup
+// tablo olarak çizer (Chrome 156'dan beri XSL ile süsleme çalışmıyor). Arama motorları betiği çalıştırmaz.
 exports.sitemapXml = async (req, res, next) => {
   try {
     const site = process.env.SITE_ADRESI || req.protocol + "://" + req.get("host");
     const gruplar = await haritaGruplari();
 
     let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
-    xml = xml + "<!-- İlmek site haritası. Okunur hali: " + site + "/site-haritasi?sekme=xml -->\n";
+    xml = xml + "<!-- İlmek site haritası (arama motorları için) -->\n";
     xml = xml + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+    // Sadece tarayıcı için: XML'i okunur bir sayfa olarak çizen betik (XHTML ad alanında olduğu için harita etiketi sayılmaz)
+    xml = xml + '  <script xmlns="http://www.w3.org/1999/xhtml" src="/js/sitemap.js"></script>\n';
     for (const grup of gruplar) {
       xml = xml + "\n  <!-- " + grup.ad + " (" + grup.adresler.length + ") -->\n";
       for (const a of grup.adresler) {

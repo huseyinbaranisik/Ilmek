@@ -67,21 +67,21 @@ Derste olduğu gibi: her controller `try { ... } catch (err) { next(err) }` yap�
 
 **Site haritasını nasıl yaptın?**
 İki tane var, ikisi de `controller/user.js` içinde:
-- `siteHaritasi`: `/site-haritasi`, ziyaretçiler için HTML sayfası. İki sekmesi var: **Site haritası** (sayfalar, mağazalar, duyurular, kategoriler ve içlerindeki ürünler) ve **XML haritası** (`sitemap.xml`'in tablo hali).
+- `siteHaritasi`: `/site-haritasi`, ziyaretçiler için HTML sayfası. Sayfaları, mağazaları, kategorileri ve içlerindeki ürünleri, duyuruları ağaç olarak listeliyor; alt dalları (mağazalar, kategorinin ürünleri) açılıp kapanıyor.
 - `sitemapXml`: `/sitemap.xml`, arama motorları (Google) için XML dosyası.
 
-İkisi de adres listesini `helpers/harita.js`'teki `haritaGruplari()` fonksiyonundan alıyor, bu yüzden XML ile sayfa hep aynı adresleri gösteriyor.
+XML'in adres listesi `helpers/harita.js`'teki `haritaGruplari()` fonksiyonundan geliyor.
 
 İkisi de veritabanından **otomatik** üretiliyor. Yeni ürün, kategori ya da duyuru eklenince haritaya kendiliğinden giriyor. Onay bekleyen ürünler haritada görünmüyor.
 
 **sitemap.xml ne işe yarar?**
 Arama motorlarına sitedeki bütün adresleri bildirir. Standart biçim `<urlset><url><loc>adres</loc></url></urlset>`. Her adreste ayrıca `<lastmod>` (son değişiklik, ürün ve duyurularda), `<changefreq>` (ne sıklıkla değişir) ve `<priority>` (0.0-1.0, sitedeki önemi) var. Bölümler XML yorumlarıyla ayrılıyor (`<!-- Ürünler (160) -->`).
 
-**Sekmeler ve aç/kapat nasıl çalışıyor?**
-Sekme adresle seçiliyor (`?sekme=xml`), sunucu hangi sekmeyi çizeceğine bakıyor; JavaScript gerekmiyor ve bağlantı paylaşılabiliyor. Bölümler HTML'in kendi `<details>`/`<summary>` etiketiyle açılıp kapanıyor, bu da JavaScript'siz çalışıyor. Sadece "Tümünü aç / Tümünü kapat" düğmeleri `public/js/site.js`'te küçük bir kod: bütün `details` etiketlerinin `open` özelliğini değiştiriyor.
+**Ağaçtaki dallar nasıl açılıp kapanıyor?**
+HTML'in kendi `<details>`/`<summary>` etiketiyle: `<summary>`'ye tıklayınca altındaki liste açılır/kapanır, JavaScript gerekmez. Mağazalar başta açık, kategoriler kapalı (20'şer ürünle sayfa uzamasın). "Tümünü aç / Tümünü kapat" düğmeleri `public/js/site.js`'te küçük bir kod: bütün dalların `open` özelliğini değiştiriyor.
 
-**XML dosyasını neden tarayıcıda süslemedin (XSL)?**
-Eskiden XML'e bir XSL stil dosyası bağlanınca tarayıcı onu tablo gibi gösterirdi. Chrome 156 ve Edge bu özelliği (XSLT) kaldırdı. O yüzden XML'i arama motorları için sade bıraktık, okunur halini site haritası sayfasında "XML haritası" sekmesi olarak yaptık.
+**sitemap.xml tarayıcıda nasıl tablo gibi görünüyor?**
+Eskiden XML'e bir XSL stil dosyası bağlanırdı ama Chrome 156 bu özelliği (XSLT) kaldırdı. Onun yerine XML'in içine bir betik bağladık: `<script xmlns="http://www.w3.org/1999/xhtml" src="/js/sitemap.js">`. Tarayıcı XML'i okuyunca `public/js/sitemap.js` `<url>` etiketlerini okuyup aynı sayfayı gruplu, açılıp kapanan tablolar olarak çiziyor (`public/css/sitemap.css`, sitenin koyu temasıyla). Arama motorları betiği çalıştırmaz, XML'in kendisini okur. Ham XML'i görmek için Ctrl+U.
 
 ---
 

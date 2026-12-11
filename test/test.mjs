@@ -73,12 +73,10 @@ sonuc('ürün sayfasında iplik ve hazırlanma süresi', sayfa.includes('Merinos
 sayfa = (await m.istek('/sitemap.xml')).metin;
 sonuc('sitemap.xml', sayfa.includes('/urun/el-orgusu-bere') && sayfa.includes('/magaza/ayse') && sayfa.includes('/kategori/bebek-orguleri'));
 sonuc('sitemap.xml: tarih, sıklık ve öncelik var', sayfa.includes('<lastmod>') && sayfa.includes('<changefreq>daily</changefreq>') && sayfa.includes('<priority>1.0</priority>'));
-const xmlAdet = (sayfa.match(/<url>/g) || []).length;
-let harita = (await m.istek('/site-haritasi')).metin;
-sonuc('site haritası: bölümler açılıp kapanır (<details>)', (harita.match(/<details class="harita-bolum/g) || []).length >= 10 && harita.includes('data-harita="ac"'));
-harita = (await m.istek('/site-haritasi?sekme=xml')).metin;
-sonuc('XML sekmesi XML ile aynı sayıda adres gösterir', (harita.match(/class="xml-adres"/g) || []).length === xmlAdet && harita.includes(xmlAdet + ' adres'), xmlAdet);
-sonuc('bilinmeyen sekme -> site haritası', (await m.istek('/site-haritasi?sekme=<x>')).metin.includes('aria-current="page"><i class="bi bi-diagram-3"'));
+sonuc('sitemap.xml tarayıcı için görünüm betiğini bağlıyor', sayfa.includes('<script xmlns="http://www.w3.org/1999/xhtml" src="/js/sitemap.js">'));
+sonuc('görünüm betiği ve stili sunuluyor', (await m.istek('/js/sitemap.js')).durum === 200 && (await m.istek('/css/sitemap.css')).durum === 200);
+const harita = (await m.istek('/site-haritasi')).metin;
+sonuc('site haritası ağacında dallar açılıp kapanır (<details>)', (harita.match(/<details class="dal"/g) || []).length === 9 && harita.includes('data-harita="ac"'));
 // Benzer ürünler: aynı kategoriden, ürünün kendisi ve "mağazasından" bölümündekiler tekrar etmez
 sayfa = (await m.istek('/urun/amigurumi-tavsan')).metin;
 const [ustKisim, benzerKismi = ''] = sayfa.split('Benzer ürünler');

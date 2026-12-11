@@ -518,58 +518,15 @@ a.satir:hover { color: inherit; outline: 1.5px dashed var(--turuncu); outline-of
 .bolum-baslik .rozet { font-family: "Inter Variable", sans-serif; font-size: 13px; vertical-align: middle; }
 
 /* ============================================================
-   SİTE HARİTASI: sekmeler, açılıp kapanan bölümler, XML tablosu
-   Açma/kapama HTML'in kendi <details>/<summary> etiketiyle yapılıyor (JavaScript gerekmez).
+   SİTE HARİTASI: ağaçtaki alt dallar açılıp kapanır (<details>/<summary>, JavaScript gerekmez)
    ============================================================ */
-.sekme-satiri { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-  border-bottom: 1.5px solid var(--cizgi); margin-bottom: 20px; }
-.sekmeler { display: flex; gap: 4px; }
-.sekmeler a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; font-weight: 600; color: var(--soluk);
-  border-bottom: 3px solid transparent; margin-bottom: -1.5px; }
-.sekmeler a:hover { color: var(--yazi); }
-.sekmeler a.aktif { color: var(--turuncu-koyu); border-bottom-color: var(--turuncu); }
-.sekme-satiri > .d-flex { padding-bottom: 8px; }
+.harita li:has(> details.dal) { list-style: none; margin-left: -18px; }
+.dal > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.dal > summary::-webkit-details-marker { display: none; }
+/* Soldaki ok: kapalıyken sağa, açıkken aşağı bakar */
+.dal > summary::before { content: "\F285"; font-family: "bootstrap-icons"; font-size: 12px; color: var(--turuncu);
+  display: inline-block; width: 12px; transition: transform .15s; }
+.dal[open] > summary::before { transform: rotate(90deg); }
+.dal > summary:focus-visible { outline: 2px solid var(--turuncu); outline-offset: 2px; border-radius: 4px; }
+.dal > ul { border-left: 1px dashed var(--cizgi); margin-left: 5px; }
 .kucuk-dugme { padding: 6px 14px; font-size: 13px; }
-
-.harita-bolum { background: var(--kagit); border: 1px solid var(--cizgi); border-radius: 14px; padding: 0 16px; }
-.harita-bolum > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px;
-  padding: 14px 0; font-weight: 600; user-select: none; }
-.harita-bolum > summary::-webkit-details-marker { display: none; }
-.harita-bolum > summary > .bi:first-child { color: var(--turuncu); font-size: 18px; }
-/* Sağdaki ok: kapalıyken aşağı, açıkken yukarı bakar */
-.harita-bolum > summary::after { content: "\F282"; font-family: "bootstrap-icons"; margin-left: auto; color: var(--soluk);
-  transition: transform .2s; }
-.harita-bolum[open] > summary::after { transform: rotate(180deg); }
-.harita-bolum[open] > summary { border-bottom: 1px dashed var(--cizgi); margin-bottom: 10px; }
-.harita-bolum[open] { padding-bottom: 14px; }
-.harita-bolum > summary:focus-visible { outline: 2px solid var(--turuncu); outline-offset: 2px; border-radius: 6px; }
-.sayi-rozet { background: var(--kraft); color: var(--yazi); font-family: "Inter Variable", sans-serif; font-size: 12px; }
-
-/* İç içe bölüm (kategori): daha sade */
-.kategori-agac { display: grid; gap: 8px; }
-.harita-bolum.ic { background: var(--zemin); border-radius: 10px; padding: 0 12px; }
-.harita-bolum.ic > summary { padding: 10px 0; font-weight: 500; }
-.harita-bolum.ic[open] { padding-bottom: 10px; }
-.harita.iki-sutun { columns: 2 220px; column-gap: 24px; font-size: 14px; }
-.harita.iki-sutun li { break-inside: avoid; }
-
-/* XML sekmesi */
-.xml-ikon { font-size: 34px; color: var(--turuncu); line-height: 1; }
-.harita-cip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
-  background: var(--zemin); border: 1px solid var(--cizgi); font-size: 13px; }
-.tablo-kaydir { overflow-x: auto; }
-.xml-tablo { width: 100%; border-collapse: collapse; font-size: 14px; }
-.xml-tablo th { text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
-  color: var(--soluk); padding: 6px 10px; border-bottom: 1.5px solid var(--cizgi); white-space: nowrap; }
-.xml-tablo td { padding: 8px 10px; border-bottom: 1px solid var(--cizgi); vertical-align: middle; }
-.xml-tablo tbody tr:hover { background: var(--zemin); }
-.xml-tablo tbody tr:last-child td { border-bottom: 0; }
-.xml-adres { font-family: ui-monospace, Consolas, monospace; font-size: 13px; white-space: nowrap; }
-/* Izgara içindeki bölüm tablodan genişlemesin: tablo kendi kutusunda yana kayar */
-.harita-bolum { min-width: 0; }
-@media (max-width: 575px) {
-  .xml-tablo .tel-gizle { display: none; }   /* telefonda tarih ve sıklık sütunları gizli */
-  .xml-tablo td, .xml-tablo th { padding: 8px 6px; }
-}
-.oncelik { display: inline-block; width: 56px; height: 6px; border-radius: 99px; background: var(--cizgi); vertical-align: middle; overflow: hidden; }
-.oncelik > span { display: block; height: 100%; background: var(--turuncu); }
