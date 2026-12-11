@@ -1,4 +1,4 @@
-<img src="docs/hero.png" alt="İlmek: a hand-knitted marketplace. Left: the logo, the title, a short description and three facts, 160 products, 8 categories and 134 checks. Right: the real home page in its light theme, with the hero card, the announcement strip and the category cards." width="100%">
+<img src="docs/hero.png" alt="İlmek: a hand-knitted marketplace. Left: the logo, the title, a short description and three facts, 160 products, 8 categories and 138 checks. Right: the real home page in its light theme, with the hero card, the announcement strip and the category cards." width="100%">
 
 <p align="center">
   <a href="#demo">Demo</a> ·
@@ -42,7 +42,7 @@ It is my term project for MYAZ470 Internet and Web Programming, built with the c
   <tr><td><b>Admin panel</b></td><td>Approve products, manage categories, announcements, FAQ and gallery, see all orders and users, total sales and orders by status.</td></tr>
   <tr><td><b>Security</b></td><td>Five wrong passwords lock that login for 10 minutes. Security headers with <code>helmet</code> (Content-Security-Policy, no framing). An audit log records every admin action and every sign-in, successful or not, with time and address.</td></tr>
   <tr><td><b>Forgot password</b></td><td>A random, single-use reset link valid for 30 minutes. Only its SHA-256 hash is stored. The e-mail is a mock: it lands in an admin "test mailbox" and the server console.</td></tr>
-  <tr><td><b>Site info</b></td><td>Visitor counter, online users, announcements, FAQ, an HTML site map and <code>sitemap.xml</code>.</td></tr>
+  <tr><td><b>Site info</b></td><td>Visitor counter, online users, announcements, FAQ, a site map with open/close sections and a readable XML tab, and <code>sitemap.xml</code>.</td></tr>
   <tr><td><b>Light and dark</b></td><td>A sun/moon button in the menu. It follows the computer's setting until you choose, then remembers your choice.</td></tr>
 </table>
 
@@ -77,13 +77,13 @@ The project follows the course's MVC layout:
 
 <p align="center"><img src="docs/test.png" alt="Fig. 4: real output of npm test: the last checks, gallery albums, admin upload and file deletion, all OK, and the line Bütün kontroller geçti." width="100%"></p>
 
-<p align="center"><sub><b>Fig. 4</b> · Real <code>npm test</code> output on a fresh database: 134 checks passed. The full log is in <a href="docs/kaynak/test.txt"><code>docs/kaynak/test.txt</code></a>.</sub></p>
+<p align="center"><sub><b>Fig. 4</b> · Real <code>npm test</code> output on a fresh database: 138 checks passed. The full log is in <a href="docs/kaynak/test.txt"><code>docs/kaynak/test.txt</code></a>.</sub></p>
 
 ## Course requirements
 
 | Requirement | Where |
 |---|---|
-| Site map | `/site-haritasi` for people, `/sitemap.xml` for search engines |
+| Site map | `/site-haritasi` for people (tabs: tree and XML table), `/sitemap.xml` for search engines |
 | Visitor counter | Footer and admin panel; each new session counts once |
 | Online users | Footer and admin panel; anyone seen in the last 60 seconds |
 | Announcements | `/duyurular`, the strip on the home page, added from the admin panel |
@@ -177,7 +177,7 @@ MYAZ470 İnternet ve Web Programlama dersinin dönem projesi; dersteki teknoloji
   <tr><td><b>Güvenlik</b></td><td>5 yanlış şifreden sonra o giriş 10 dakika kilitlenir. <code>helmet</code> ile güvenlik başlıkları (Content-Security-Policy, başka sitede çerçeveye alınamama). İşlem kaydı, her admin işlemini ve başarılı ya da hatalı her girişi zaman ve adresle tutar.</td></tr>
   <tr><td><b>Şifremi unuttum</b></td><td>30 dakika geçerli, tek kullanımlık, rastgele bir bağlantı. Veritabanında sadece SHA-256 özeti durur. E-posta sahte: admin panelindeki "deneme posta kutusu"na ve sunucu konsoluna düşer.</td></tr>
   <tr><td><b>Admin paneli</b></td><td>Ürün onayı; kategori, duyuru, S.S.S. ve galeri yönetimi; bütün siparişler ve kullanıcılar, toplam satış ve duruma göre siparişler.</td></tr>
-  <tr><td><b>Site bilgileri</b></td><td>Ziyaretçi sayacı, çevrimiçi sayısı, duyurular, S.S.S., HTML site haritası ve <code>sitemap.xml</code>.</td></tr>
+  <tr><td><b>Site bilgileri</b></td><td>Ziyaretçi sayacı, çevrimiçi sayısı, duyurular, S.S.S., bölümleri açılıp kapanan site haritası, okunur XML sekmesi ve <code>sitemap.xml</code>.</td></tr>
   <tr><td><b>Açık ve koyu tema</b></td><td>Menüde ay/güneş düğmesi. Seçim yapılana kadar bilgisayarın ayarına uyar, sonra seçimi hatırlar.</td></tr>
 </table>
 
@@ -197,13 +197,13 @@ Dersteki MVC yapısı: `models/` tablolar, `routes/` adresler, `controller/` her
 | Giriş kilidi ve online sayısı hafızada | Basit ve hızlı; sunucu yeniden başlayınca sıfırlanır, ders projesi için yeterli. |
 | Koyu tema CSS değişkenlerinden | Bütün renkler değişken; `[data-tema="koyu"]` onları değiştirir, sayfalara dokunmak gerekmedi. |
 
-Şekil 4: boş veritabanında gerçek `npm test` çıktısı, 134 kontrolün hepsi geçti.
+Şekil 4: boş veritabanında gerçek `npm test` çıktısı, 138 kontrolün hepsi geçti.
 
 ### Ders kriterleri
 
 | Kriter | Nerede |
 |---|---|
-| Site haritası | `/site-haritasi` (ziyaretçiler için), `/sitemap.xml` (arama motorları için) |
+| Site haritası | `/site-haritasi` (ziyaretçiler için; ağaç ve XML tablosu sekmeleri), `/sitemap.xml` (arama motorları için) |
 | Ziyaretçi sayacı | Sayfanın altı ve admin paneli; her yeni oturum bir kez sayılır |
 | Online kullanıcı sayısı | Sayfanın altı ve admin paneli; son 60 saniyede görülenler |
 | Duyuru modülü | `/duyurular`, ana sayfadaki şerit, admin panelinden ekleme |

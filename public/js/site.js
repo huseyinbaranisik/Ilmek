@@ -332,3 +332,12 @@ if (resimSec) {
     if (dosya) document.getElementById('resim-onizleme').src = URL.createObjectURL(dosya);
   });
 }
+
+// ---------- Site haritası: "Tümünü aç" / "Tümünü kapat" ----------
+// Bölümler <details> etiketi; tek tek açıp kapamak JavaScript'siz çalışır, bu sadece hepsini birden yapar.
+document.querySelectorAll('[data-harita]').forEach(function (dugme) {
+  dugme.addEventListener('click', function () {
+    const ac = dugme.dataset.harita === 'ac';
+    document.querySelectorAll('details.harita-bolum').forEach(function (bolum) { bolum.open = ac; });
+  });
+});

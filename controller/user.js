@@ -13,6 +13,7 @@ const Soru = require("../models/soru");
 const Galeri = require("../models/galeri");
 const { onlineSayisi } = require("../helpers/canli");
 const { yazi, tamSayi } = require("../helpers/girdi");
+const { haritaGruplari, xmlTarih } = require("../helpers/harita");
 
 // Adresteki slug sadece küçük harf, rakam ve "-" olabilir (slugify böyle üretiyor).
 // Başka bir şey gelirse (ör. %00 gibi garip karakterler) veritabanına hiç sormadan 404.
@@ -347,47 +348,62 @@ exports.soruGonder = async (req, res, next) => {
 };
 
 // ---------- Site haritası ----------
+// Site haritası sayfası: iki sekme.
+//  ?sekme=harita (varsayılan): sitenin ağacı, her bölüm açılıp kapanır (<details>)
+//  ?sekme=xml: /sitemap.xml'deki adreslerin okunur hali (tablo, gruplar açılıp kapanır)
+// Sekme adresle seçildiği için JavaScript olmadan da çalışır, bağlantı olarak paylaşılabilir.
 exports.siteHaritasi = async (req, res, next) => {
   try {
+    const sekme = req.query.sekme === "xml" ? "xml" : "harita";
     const kategoriler = await Kategori.findAll({
       include: { model: Urun, where: { onayli: true }, required: false },
-      order: [["id", "ASC"]],
+      order: [["id", "ASC"], [Urun, "baslik", "ASC"]],
     });
     const magazalar = await Kullanici.findAll({
       include: { model: Urun, where: { onayli: true }, required: true },
       order: [["kullaniciAdi", "ASC"]],
     });
     const duyurular = await Duyuru.findAll({ order: [["tarih", "DESC"]] });
-    res.render("site-haritasi", { kategoriler: kategoriler, magazalar: magazalar, duyurular: duyurular });
+    const gruplar = await haritaGruplari();
+    let toplam = 0;
+    for (const g of gruplar) toplam = toplam + g.adresler.length;
+    res.render("site-haritasi", {
+      sekme: sekme, kategoriler: kategoriler, magazalar: magazalar, duyurular: duyurular,
+      gruplar: gruplar, toplam: toplam, xmlTarih: xmlTarih,
+    });
   } catch (hata) {
     next(hata);
   }
 };
 
-// Arama motorları için XML site haritası
+// XML'e yazılan metinde & < > " ' işaretleri kaçırılmalı (yoksa XML bozulur)
+function xmlKacir(metin) {
+  return String(metin).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+
+// /sitemap.xml: arama motorları için (sitemaps.org biçimi).
+// Not: Chrome 156'dan beri tarayıcılar XML'i XSL ile süsleyemiyor; insanlar için okunur hali
+// /site-haritasi?sekme=xml sayfasında. İkisi de helpers/harita.js'teki aynı listeyi kullanır.
 exports.sitemapXml = async (req, res, next) => {
   try {
-    const site = req.protocol + "://" + req.get("host");
-    const adresler = ["/", "/urunler", "/magazalar", "/galeri", "/duyurular", "/sss", "/site-haritasi", "/siparis-sorgula"];
-
-    const kategoriler = await Kategori.findAll();
-    for (const k of kategoriler) adresler.push("/kategori/" + k.slug);
-
-    const urunler = await Urun.findAll({ where: { onayli: true } });
-    for (const u of urunler) adresler.push("/urun/" + u.slug);
-
-    const magazalar = await Kullanici.findAll({ include: { model: Urun, where: { onayli: true }, required: true } });
-    for (const m of magazalar) adresler.push("/magaza/" + m.kullaniciAdi);
-
-    const duyurular = await Duyuru.findAll();
-    for (const d of duyurular) adresler.push("/duyuru/" + d.slug);
+    const site = process.env.SITE_ADRESI || req.protocol + "://" + req.get("host");
+    const gruplar = await haritaGruplari();
 
     let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
+    xml = xml + "<!-- İlmek site haritası. Okunur hali: " + site + "/site-haritasi?sekme=xml -->\n";
     xml = xml + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
-    for (const adres of adresler) {
-      xml = xml + "  <url><loc>" + site + adres + "</loc></url>\n";
+    for (const grup of gruplar) {
+      xml = xml + "\n  <!-- " + grup.ad + " (" + grup.adresler.length + ") -->\n";
+      for (const a of grup.adresler) {
+        xml = xml + "  <url>\n";
+        xml = xml + "    <loc>" + xmlKacir(site + a.yol) + "</loc>\n";
+        if (a.tarih) xml = xml + "    <lastmod>" + xmlTarih(a.tarih) + "</lastmod>\n";
+        xml = xml + "    <changefreq>" + a.siklik + "</changefreq>\n";
+        xml = xml + "    <priority>" + a.oncelik + "</priority>\n";
+        xml = xml + "  </url>\n";
+      }
     }
-    xml = xml + "</urlset>";
+    xml = xml + "</urlset>\n";
     res.type("application/xml").send(xml);
   } catch (hata) {
     next(hata);

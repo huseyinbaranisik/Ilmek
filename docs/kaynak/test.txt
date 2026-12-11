@@ -1,4 +1,4 @@
-> npm test   (10.12.2026, boş veritabanı)
+> npm test   (11.12.2026, boş veritabanı)
 
 OK   misafir hesap sayfasına giremez -> girişe /auth/giris?url=%2Fhesap%2Furunlerim
 OK   yanlış CSRF -> 403 
@@ -16,6 +16,10 @@ OK   arama iplik türünü buluyor
 OK   arama örgücü buluyor 
 OK   ürün sayfasında iplik ve hazırlanma süresi 
 OK   sitemap.xml 
+OK   sitemap.xml: tarih, sıklık ve öncelik var 
+OK   site haritası: bölümler açılıp kapanır (<details>) 
+OK   XML sekmesi XML ile aynı sayıda adres gösterir 185
+OK   bilinmeyen sekme -> site haritası 
 OK   benzer ürünler aynı kategoriden, tekrar yok 8 benzer
 OK   girişte büyük/küçük harf ve boşluk önemsiz /
 OK   yanlış şifreyle giriş olmuyor 
@@ -48,16 +52,16 @@ OK   süresi geçmiş kart reddedildi
 OK   stoktan fazla adet reddedildi 
 OK   boş sepet reddedildi 
 OK   misafir adres yazmadan ödeyemez 
-OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1796889526525
+OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1797019737297
 OK   teşekkür sayfası, toplam veritabanı fiyatıyla (2x220 + 240 = 680) 
 OK   kartın sadece son 4 hanesi görünüyor 
 OK   başkası sipariş sayfasını göremez (404) 
 OK   sorgulama: yanlış e-posta reddedildi 
 OK   sorgulama: numara + e-posta doğru -> sipariş 
 OK   üye ilk alışverişte adres formunu görüyor 
-OK   üye ödemesi /siparis/IL-1796889526836
+OK   üye ödemesi /siparis/IL-1797019737407
 OK   ikinci alışverişte adres sorulmuyor (hesapta kayıtlı) 
-OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1796889526939
+OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1797019737437
 OK   siparişlerimde "Hazırlanıyor" 
 OK   teslim almadan yorum yazılamaz 
 OK   favoriye ekle (JSON) 
@@ -85,7 +89,7 @@ OK   galeri: büyük görünümde önceki/sonraki ve sayaç
 OK   galeri: örgücünün mağazasına bağlantı 
 OK   galeri: albüm süzgeci (sadece İplikler) {"İplikler":7}
 OK   galeri: olmayan albüm -> hepsi 
-OK   galeri: admin resmi albüme ekledi /img/yuklenen/1796889529575-471640.png
+OK   galeri: admin resmi albüme ekledi /img/yuklenen/1797019738456-378911.png
 OK   galeri: yüklenen dosya klasörden açılıyor 
 OK   galeri: albüm seçilmeden eklenmez 
 OK   galeri: silinince dosya da silindi (404) 

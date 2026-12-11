@@ -1,36 +1,130 @@
 <%- include('partials/ust', { sayfaBaslik: 'Site haritası' }) %>
-<div class="sayfa-ust"><h1>Site haritası</h1></div>
-<div class="row g-3">
-  <div class="col-md-4"><div class="kutu h-100">
-    <div class="turuncu fw-semibold mb-2">Sayfalar</div>
-    <ul class="harita">
-      <li><a href="/">Ana sayfa</a></li>
-      <li><a href="/urunler">Tüm ürünler</a></li>
-      <li><a href="/magazalar">Mağazalar</a>
-        <ul><% magazalar.forEach(m => { %><li><a href="/magaza/<%= m.kullaniciAdi %>"><%= m.magazaAdi || m.kullaniciAdi %></a></li><% }) %></ul>
-      </li>
-      <li><a href="/galeri">Galeri</a></li>
-      <li><a href="/duyurular">Duyurular</a></li>
-      <li><a href="/sss">S.S.S.</a></li>
-      <li><a href="/auth/giris">Giriş yap</a> · <a href="/auth/kayit">Üye ol</a></li>
-    </ul>
-  </div></div>
-  <div class="col-md-4"><div class="kutu h-100">
-    <div class="turuncu fw-semibold mb-2">Kategoriler ve ürünler</div>
-    <ul class="harita">
-      <% kategoriler.forEach(k => { %>
-        <li><a href="/kategori/<%= k.slug %>"><%= k.ad %></a>
-          <ul><% k.urunler.forEach(u => { %><li><a href="/urun/<%= u.slug %>"><%= u.baslik %></a></li><% }) %></ul>
-        </li>
-      <% }) %>
-    </ul>
-  </div></div>
-  <div class="col-md-4"><div class="kutu h-100">
-    <div class="turuncu fw-semibold mb-2">Duyurular</div>
-    <ul class="harita">
-      <% duyurular.forEach(d => { %><li><a href="/duyuru/<%= d.slug %>"><%= d.baslik %></a></li><% }) %>
-    </ul>
-    <p class="soluk kucuk mt-3 mb-0">Arama motorları için: <a href="/sitemap.xml">/sitemap.xml</a></p>
-  </div></div>
+<%
+  // Arama motoru ipuçlarının Türkçe adları (XML'de İngilizce yazılır)
+  const SIKLIK = { daily: 'Günlük', weekly: 'Haftalık', monthly: 'Aylık', yearly: 'Yıllık' };
+%>
+<div class="sayfa-ust">
+  <div>
+    <h1>Site haritası</h1>
+    <p class="soluk mb-0">Sitedeki bütün sayfalar tek yerde · <%= toplam %> adres</p>
+  </div>
 </div>
+
+<!-- Sekmeler: adresle seçilir (?sekme=xml), JavaScript gerekmez -->
+<div class="sekme-satiri">
+  <nav class="sekmeler" aria-label="Site haritası görünümü">
+    <a href="/site-haritasi" class="<%= sekme === 'harita' ? 'aktif' : '' %>" <%- sekme === 'harita' ? 'aria-current="page"' : '' %>><i class="bi bi-diagram-3"></i> Site haritası</a>
+    <a href="/site-haritasi?sekme=xml" class="<%= sekme === 'xml' ? 'aktif' : '' %>" <%- sekme === 'xml' ? 'aria-current="page"' : '' %>><i class="bi bi-filetype-xml"></i> XML haritası</a>
+  </nav>
+  <!-- Bütün bölümleri birden aç/kapat (public/js/site.js) -->
+  <div class="d-flex gap-2">
+    <button type="button" class="btn-cizgi kucuk-dugme" data-harita="ac"><i class="bi bi-arrows-expand"></i> Tümünü aç</button>
+    <button type="button" class="btn-cizgi kucuk-dugme" data-harita="kapat"><i class="bi bi-arrows-collapse"></i> Tümünü kapat</button>
+  </div>
+</div>
+
+<% if (sekme === 'harita') { %>
+  <!-- ================= SİTE HARİTASI: her bölüm <details> ile açılıp kapanır ================= -->
+  <div class="row g-3 align-items-start">
+    <div class="col-lg-4 d-grid gap-3">
+      <details class="harita-bolum" open>
+        <summary><i class="bi bi-file-earmark-text"></i> Sayfalar <span class="rozet sayi-rozet">9</span></summary>
+        <ul class="harita">
+          <li><a href="/">Ana sayfa</a></li>
+          <li><a href="/urunler">Tüm ürünler</a></li>
+          <li><a href="/magazalar">Mağazalar</a></li>
+          <li><a href="/galeri">Galeri</a></li>
+          <li><a href="/duyurular">Duyurular</a></li>
+          <li><a href="/sss">S.S.S.</a></li>
+          <li><a href="/siparis-sorgula">Sipariş sorgula</a></li>
+          <li><a href="/auth/giris">Giriş yap</a></li>
+          <li><a href="/auth/kayit">Üye ol</a></li>
+        </ul>
+      </details>
+
+      <details class="harita-bolum" open>
+        <summary><i class="bi bi-shop"></i> Mağazalar <span class="rozet sayi-rozet"><%= magazalar.length %></span></summary>
+        <ul class="harita">
+          <% magazalar.forEach(m => { %>
+            <li><a href="/magaza/<%= m.kullaniciAdi %>"><%= m.magazaAdi || m.kullaniciAdi %></a> <span class="soluk kucuk"><%= m.urunler.length %> ürün</span></li>
+          <% }) %>
+        </ul>
+      </details>
+
+      <details class="harita-bolum" open>
+        <summary><i class="bi bi-megaphone"></i> Duyurular <span class="rozet sayi-rozet"><%= duyurular.length %></span></summary>
+        <ul class="harita">
+          <% duyurular.forEach(d => { %><li><a href="/duyuru/<%= d.slug %>"><%= d.baslik %></a></li><% }) %>
+          <% if (duyurular.length === 0) { %><li class="soluk">Henüz duyuru yok.</li><% } %>
+        </ul>
+      </details>
+    </div>
+
+    <div class="col-lg-8">
+      <details class="harita-bolum" open>
+        <summary><i class="bi bi-tags"></i> Kategoriler ve ürünler <span class="rozet sayi-rozet"><%= kategoriler.length %></span></summary>
+        <p class="soluk kucuk mb-2">Kategorinin adına tıklarsan ürünleri açılır.</p>
+        <!-- Her kategori kendi içinde de açılıp kapanır; başta kapalı (sayfa kısa kalsın) -->
+        <div class="kategori-agac">
+          <% kategoriler.forEach(k => { %>
+            <details class="harita-bolum ic">
+              <summary><i class="bi bi-<%= k.ikon %>"></i> <%= k.ad %> <span class="rozet sayi-rozet"><%= k.urunler.length %></span></summary>
+              <a href="/kategori/<%= k.slug %>" class="kucuk fw-semibold d-inline-block mb-1"><i class="bi bi-box-arrow-up-right"></i> Kategori sayfası</a>
+              <ul class="harita iki-sutun">
+                <% k.urunler.forEach(u => { %><li><a href="/urun/<%= u.slug %>"><%= u.baslik %></a></li><% }) %>
+              </ul>
+            </details>
+          <% }) %>
+        </div>
+      </details>
+    </div>
+  </div>
+
+<% } else { %>
+  <!-- ================= XML HARİTASI: /sitemap.xml'in okunur hali ================= -->
+  <div class="kutu mb-3">
+    <div class="d-flex gap-3 align-items-start">
+      <i class="bi bi-robot xml-ikon"></i>
+      <div class="flex-grow-1 min-w-0">
+        <div class="fw-semibold">Arama motorları için site haritası</div>
+        <p class="soluk kucuk mb-2">Google gibi arama motorları <code>/sitemap.xml</code> dosyasını okuyup sitedeki sayfaları bulur. Bu sekme aynı listenin okunur hali: hangi adres var, en son ne zaman değişti, ne sıklıkla değişir ve sitedeki önemi.</p>
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+          <a href="/sitemap.xml" class="btn-turuncu kucuk-dugme" target="_blank" rel="noopener"><i class="bi bi-filetype-xml"></i> XML dosyasını aç</a>
+          <% gruplar.forEach(g => { %><span class="harita-cip"><i class="bi bi-<%= g.ikon %>"></i> <%= g.ad %> <b><%= g.adresler.length %></b></span><% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-grid gap-3">
+    <% gruplar.forEach(g => { %>
+      <!-- Az adresli gruplar açık, Ürünler (160) başta kapalı -->
+      <details class="harita-bolum" <%= g.adresler.length <= 20 ? 'open' : '' %>>
+        <summary><i class="bi bi-<%= g.ikon %>"></i> <%= g.ad %> <span class="rozet sayi-rozet"><%= g.adresler.length %></span></summary>
+        <div class="tablo-kaydir">
+          <table class="xml-tablo">
+            <thead>
+              <tr><th>Sayfa</th><th>Adres</th><th class="tel-gizle">Son değişiklik</th><th class="tel-gizle">Sıklık</th><th>Öncelik</th></tr>
+            </thead>
+            <tbody>
+              <% g.adresler.forEach(a => { %>
+                <tr>
+                  <td class="fw-medium"><%= a.baslik %><% if (a.ek) { %> <span class="soluk kucuk">· <%= a.ek %></span><% } %></td>
+                  <td><a href="<%= a.yol %>" class="xml-adres"><%= a.yol %></a></td>
+                  <td class="soluk tel-gizle"><%= a.tarih ? tarihYaz(a.tarih) : '—' %></td>
+                  <td class="tel-gizle"><span class="rozet durum-<%= a.siklik === 'daily' ? 'yesil' : (a.siklik === 'weekly' ? 'mavi' : 'sari') %>"><%= SIKLIK[a.siklik] %></span></td>
+                  <td class="text-nowrap">
+                    <!-- Öncelik çubuğu: 1.0 = tam dolu -->
+                    <span class="oncelik" title="<%= a.oncelik %>"><span style="width: <%= Number(a.oncelik) * 100 %>%"></span></span>
+                    <span class="soluk kucuk"><%= a.oncelik %></span>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    <% }) %>
+  </div>
+<% } %>
 <%- include('partials/alt') %>

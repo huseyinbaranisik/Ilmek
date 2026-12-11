@@ -67,13 +67,21 @@ Derste olduğu gibi: her controller `try { ... } catch (err) { next(err) }` yap�
 
 **Site haritasını nasıl yaptın?**
 İki tane var, ikisi de `controller/user.js` içinde:
-- `siteHaritasi`: `/site-haritasi`, ziyaretçiler için HTML sayfası. Sayfaları, mağazaları, kategorileri ve içlerindeki ürünleri, duyuruları listeliyor.
+- `siteHaritasi`: `/site-haritasi`, ziyaretçiler için HTML sayfası. İki sekmesi var: **Site haritası** (sayfalar, mağazalar, duyurular, kategoriler ve içlerindeki ürünler) ve **XML haritası** (`sitemap.xml`'in tablo hali).
 - `sitemapXml`: `/sitemap.xml`, arama motorları (Google) için XML dosyası.
+
+İkisi de adres listesini `helpers/harita.js`'teki `haritaGruplari()` fonksiyonundan alıyor, bu yüzden XML ile sayfa hep aynı adresleri gösteriyor.
 
 İkisi de veritabanından **otomatik** üretiliyor. Yeni ürün, kategori ya da duyuru eklenince haritaya kendiliğinden giriyor. Onay bekleyen ürünler haritada görünmüyor.
 
 **sitemap.xml ne işe yarar?**
-Arama motorlarına sitedeki bütün adresleri bildirir. Standart biçim `<urlset><url><loc>adres</loc></url></urlset>`.
+Arama motorlarına sitedeki bütün adresleri bildirir. Standart biçim `<urlset><url><loc>adres</loc></url></urlset>`. Her adreste ayrıca `<lastmod>` (son değişiklik, ürün ve duyurularda), `<changefreq>` (ne sıklıkla değişir) ve `<priority>` (0.0-1.0, sitedeki önemi) var. Bölümler XML yorumlarıyla ayrılıyor (`<!-- Ürünler (160) -->`).
+
+**Sekmeler ve aç/kapat nasıl çalışıyor?**
+Sekme adresle seçiliyor (`?sekme=xml`), sunucu hangi sekmeyi çizeceğine bakıyor; JavaScript gerekmiyor ve bağlantı paylaşılabiliyor. Bölümler HTML'in kendi `<details>`/`<summary>` etiketiyle açılıp kapanıyor, bu da JavaScript'siz çalışıyor. Sadece "Tümünü aç / Tümünü kapat" düğmeleri `public/js/site.js`'te küçük bir kod: bütün `details` etiketlerinin `open` özelliğini değiştiriyor.
+
+**XML dosyasını neden tarayıcıda süslemedin (XSL)?**
+Eskiden XML'e bir XSL stil dosyası bağlanınca tarayıcı onu tablo gibi gösterirdi. Chrome 156 ve Edge bu özelliği (XSLT) kaldırdı. O yüzden XML'i arama motorları için sade bıraktık, okunur halini site haritası sayfasında "XML haritası" sekmesi olarak yaptık.
 
 ---
 
@@ -318,7 +326,7 @@ Bootstrap 5 + kendi `public/css/stil.css` dosyam. Bootstrap'ten navbar (telefond
 ## Test
 
 **Projeyi nasıl test ettin?**
-`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (134 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
+`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (138 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
 
 ---
 
