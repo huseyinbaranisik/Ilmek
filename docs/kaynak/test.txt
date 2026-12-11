@@ -20,6 +20,8 @@ OK   sitemap.xml: tarih, sıklık ve öncelik var
 OK   sitemap.xml tarayıcı için görünüm betiğini bağlıyor 
 OK   görünüm betiği ve stili sunuluyor 
 OK   site haritası ağacında dallar açılıp kapanır (<details>) 
+OK   site haritasında galeri albümleri ve fotoğrafları 
+OK   gir-çık ve yeni oturum ziyaretçi sayacını artırmaz 1 -> 1
 OK   benzer ürünler aynı kategoriden, tekrar yok 8 benzer
 OK   girişte büyük/küçük harf ve boşluk önemsiz /
 OK   yanlış şifreyle giriş olmuyor 
@@ -52,16 +54,16 @@ OK   süresi geçmiş kart reddedildi
 OK   stoktan fazla adet reddedildi 
 OK   boş sepet reddedildi 
 OK   misafir adres yazmadan ödeyemez 
-OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1797020187600
+OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1797020691220
 OK   teşekkür sayfası, toplam veritabanı fiyatıyla (2x220 + 240 = 680) 
 OK   kartın sadece son 4 hanesi görünüyor 
 OK   başkası sipariş sayfasını göremez (404) 
 OK   sorgulama: yanlış e-posta reddedildi 
 OK   sorgulama: numara + e-posta doğru -> sipariş 
 OK   üye ilk alışverişte adres formunu görüyor 
-OK   üye ödemesi /siparis/IL-1797020187709
+OK   üye ödemesi /siparis/IL-1797020691325
 OK   ikinci alışverişte adres sorulmuyor (hesapta kayıtlı) 
-OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1797020187744
+OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1797020691357
 OK   siparişlerimde "Hazırlanıyor" 
 OK   teslim almadan yorum yazılamaz 
 OK   favoriye ekle (JSON) 
@@ -89,7 +91,7 @@ OK   galeri: büyük görünümde önceki/sonraki ve sayaç
 OK   galeri: örgücünün mağazasına bağlantı 
 OK   galeri: albüm süzgeci (sadece İplikler) {"İplikler":7}
 OK   galeri: olmayan albüm -> hepsi 
-OK   galeri: admin resmi albüme ekledi /img/yuklenen/1797020188794-47362.png
+OK   galeri: admin resmi albüme ekledi /img/yuklenen/1797020692437-787292.png
 OK   galeri: yüklenen dosya klasörden açılıyor 
 OK   galeri: albüm seçilmeden eklenmez 
 OK   galeri: silinince dosya da silindi (404) 

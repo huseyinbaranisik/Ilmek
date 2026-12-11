@@ -2,7 +2,9 @@
 //  middleware/locals.js - Her istekte çalışır
 //  1) Ziyaretçi sayacı  2) Online işareti  3) Bütün sayfalarda kullanılan değişkenler
 // ============================================================
+const crypto = require("crypto");
 const Sayac = require("../models/sayac");
+const Ziyaret = require("../models/ziyaret");
 const Kullanici = require("../models/kullanici");
 const Kategori = require("../models/kategori");
 const Siparis = require("../models/siparis");
@@ -11,12 +13,31 @@ const Basvuru = require("../models/basvuru");
 const { Op } = require("sequelize");
 const { sonGorulme, onlineSayisi } = require("../helpers/canli");
 
+// IP adresi saklanmaz, gizli bir anahtarla karıştırılıp özeti alınır (geri çevrilemez)
+const IZ_ANAHTARI = process.env.OTURUM_ANAHTARI || "ilmek-ziyaret-izi";
+function ipIzi(req) {
+  const ip = (req.ip || "").replace(/^::ffff:/, "");   // "::ffff:127.0.0.1" -> "127.0.0.1"
+  return crypto.createHash("sha256").update(IZ_ANAHTARI + ip).digest("hex");
+}
+function bugun() {                                      // yerel tarih: "2026-12-11"
+  const t = new Date();
+  return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+}
+
 module.exports = async (req, res, next) => {
   try {
-    // 1) Ziyaretçi sayacı: bu oturum daha önce sayılmadıysa 1 artır.
+    // 1) Ziyaretçi sayacı: aynı IP adresi günde bir kez sayılır.
+    //    Oturum silinse (çıkış yapsa, çerezleri temizlese) bile aynı gün aynı adres tekrar sayılmaz.
+    //    req.session.sayildi sadece her istekte veritabanına sormamak için (bu oturumda zaten bakıldı).
     //    Sadece sayfa açan GET istekleri sayılır (form gönderimi, /api/... istekleri değil).
     if (!req.session.sayildi && req.method === "GET" && !req.path.startsWith("/api/")) {
-      await Sayac.increment("deger", { where: { ad: "ziyaretci" } });
+      try {
+        const [, yeni] = await Ziyaret.findOrCreate({ where: { iz: ipIzi(req), gun: bugun() } });
+        if (yeni) await Sayac.increment("deger", { where: { ad: "ziyaretci" } });
+      } catch (hata) {
+        // Aynı anda iki istek gelirse ikincisi benzersizlik kuralına takılır: zaten sayılmış demek
+        if (hata.name !== "SequelizeUniqueConstraintError") throw hata;
+      }
       req.session.sayildi = true;
     }
     const sayac = await Sayac.findByPk("ziyaretci");

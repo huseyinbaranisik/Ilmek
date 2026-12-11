@@ -360,7 +360,12 @@ exports.siteHaritasi = async (req, res, next) => {
       order: [["kullaniciAdi", "ASC"]],
     });
     const duyurular = await Duyuru.findAll({ order: [["tarih", "DESC"]] });
-    res.render("site-haritasi", { kategoriler: kategoriler, magazalar: magazalar, duyurular: duyurular });
+    // Galeri: albümlere göre fotoğraflar (ağaçta Galeri > albüm > fotoğraflar)
+    const albumler = [];
+    for (const ad of Galeri.ALBUMLER) {
+      albumler.push({ ad: ad, resimler: await Galeri.findAll({ where: { album: ad }, order: [["id", "DESC"]] }) });
+    }
+    res.render("site-haritasi", { kategoriler: kategoriler, magazalar: magazalar, duyurular: duyurular, albumler: albumler });
   } catch (hata) {
     next(hata);
   }

@@ -38,7 +38,7 @@ Modeller `models/` içinde, ilişkiler `index.js`'in "İlişkiler" bölümünde:
 - `urun` 1 → çok `yorum`, `kullanici` 1 → çok `yorum`.
 - `siparis`: sepetteki her ürün için bir satır; bir ürüne, bir satıcıya ve (üyeyse) bir alıcıya bağlı. Misafir siparişinde `aliciId` boş (null), teslimat bilgileri siparişin kendi sütunlarında (`adSoyad`, `telefon`, `eposta`, `adres`). Alıcı da satıcı da `kullanici` tablosunda olduğu için `as: "alici"` ve `as: "satici"` ile iki ayrı isimle bağlandı.
 - **Favori**: `kullanici` çok ↔ çok `urun` (`belongsToMany`, ara tablo `favori`).
-- Diğerleri: `duyuru`, `soru`, `galeri`, `sayac` ve oturumlar için `Sessions`.
+- Diğerleri: `duyuru`, `soru`, `galeri`, `sayac`, `ziyaret` (sayaç için IP izi) ve oturumlar için `Sessions`.
 
 **`db.sync()` ne yapıyor?**
 Modellere bakıp tablolar yoksa oluşturuyor (`index.js` en alt). Ardından `dummydata()` tablo boşsa örnek verileri ekliyor (`models/dummy-data.js`). Derste `db.sync({ alter: true })` kullandık, o değişen sütunları da günceller.
@@ -67,7 +67,7 @@ Derste olduğu gibi: her controller `try { ... } catch (err) { next(err) }` yap�
 
 **Site haritasını nasıl yaptın?**
 İki tane var, ikisi de `controller/user.js` içinde:
-- `siteHaritasi`: `/site-haritasi`, ziyaretçiler için HTML sayfası. Sayfaları, mağazaları, kategorileri ve içlerindeki ürünleri, duyuruları ağaç olarak listeliyor; alt dalları (mağazalar, kategorinin ürünleri) açılıp kapanıyor.
+- `siteHaritasi`: `/site-haritasi`, ziyaretçiler için HTML sayfası. Sayfaları, mağazaları, kategorileri ve içlerindeki ürünleri, duyuruları ağaç olarak listeliyor; alt dalları (mağazalar, kategorinin ürünleri, galerinin albümleri ve içindeki fotoğraflar küçük resimleriyle) açılıp kapanıyor.
 - `sitemapXml`: `/sitemap.xml`, arama motorları (Google) için XML dosyası.
 
 XML'in adres listesi `helpers/harita.js`'teki `haritaGruplari()` fonksiyonundan geliyor.
@@ -88,7 +88,13 @@ Eskiden XML'e bir XSL stil dosyası bağlanırdı ama Chrome 156 bu özelliği (
 ## 2. Ziyaretçi Sayacı
 
 **Ziyaretçi sayacı nasıl çalışıyor?**
-`middleware/locals.js`. Her ziyaretçiye `express-session` ile bir oturum (çerez) veriliyor. Oturumda `sayildi` bilgisi yoksa `Sayac.increment("deger", ...)` ile veritabanındaki sayaç 1 artırılıyor ve `sayildi = true` yapılıyor. Aynı kişi sayfalar arasında gezdikçe tekrar sayılmıyor. Sayı sayfanın en altında (footer) ve admin panelinde görünüyor.
+`middleware/locals.js`. **Aynı IP adresi günde bir kez sayılıyor.** `ziyaret` tablosunda (`models/ziyaret.js`) her satır bir adres ve bir gün: `Ziyaret.findOrCreate({ where: { iz, gun } })` yeni satır oluşturduysa (bugün ilk kez geliyor) `Sayac.increment("deger", ...)` ile sayaç 1 artıyor. Tabloda `iz` ve `gun` birlikte benzersiz (unique index), aynı adres aynı gün iki kez yazılamıyor. Oturumdaki `sayildi` sadece her sayfada veritabanına tekrar sormamak için.
+
+**Neden oturuma değil de IP'ye bakıyorsun?**
+Oturum çerezle tutuluyor; çıkış yapınca oturum siliniyor. Eskiden gir-çık yaparak ya da çerezleri silerek sayaç artırılabiliyordu. IP adresi çıkış yapınca değişmiyor, bu yüzden aynı gün tekrar sayılmıyor (test: gir, çık, tekrar gir; sayaç aynı kalıyor).
+
+**IP adresini saklamak gizlilik sorunu değil mi?**
+Adresin kendisini saklamıyoruz. Gizli bir anahtarla birlikte SHA-256 özeti alınıyor (`ipIzi()`), tabloda sadece bu 64 karakterlik iz var; özetten adres geri çıkarılamaz. Şifrelerin ve sıfırlama kodlarının özetiyle aynı mantık. Sayı sayfanın en altında (footer) ve admin panelinde görünüyor.
 
 **Sayfayı yenileyince artıyor mu?**
 Hayır, aynı oturum devam ediyor. Çerez silinirse ya da başka bir tarayıcıdan girilirse yeni ziyaretçi sayılır.
@@ -326,7 +332,7 @@ Bootstrap 5 + kendi `public/css/stil.css` dosyam. Bootstrap'ten navbar (telefond
 ## Test
 
 **Projeyi nasıl test ettin?**
-`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (138 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
+`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (140 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
 
 ---
 

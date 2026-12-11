@@ -76,7 +76,17 @@ sonuc('sitemap.xml: tarih, sıklık ve öncelik var', sayfa.includes('<lastmod>'
 sonuc('sitemap.xml tarayıcı için görünüm betiğini bağlıyor', sayfa.includes('<script xmlns="http://www.w3.org/1999/xhtml" src="/js/sitemap.js">'));
 sonuc('görünüm betiği ve stili sunuluyor', (await m.istek('/js/sitemap.js')).durum === 200 && (await m.istek('/css/sitemap.css')).durum === 200);
 const harita = (await m.istek('/site-haritasi')).metin;
-sonuc('site haritası ağacında dallar açılıp kapanır (<details>)', (harita.match(/<details class="dal"/g) || []).length === 9 && harita.includes('data-harita="ac"'));
+sonuc('site haritası ağacında dallar açılıp kapanır (<details>)', (harita.match(/<details class="dal"/g) || []).length === 14 && harita.includes('data-harita="ac"'));
+sonuc('site haritasında galeri albümleri ve fotoğrafları', harita.includes('class="harita-resimler"') && /\/galeri\?album=[^"]+#resim-\d+/.test(harita));
+
+// Ziyaretçi sayacı: aynı IP günde bir kez sayılır. Yeni oturum (gir-çık, çerez silme) sayacı artırmaz.
+const sayacOku = async (c) => Number((await c.istek('/')).metin.match(/<b>([\d.]+)<\/b> ziyaretçi/)[1].replace(/\./g, ''));
+const sayac1 = await sayacOku(istemci());
+const gc = istemci(); await gc.giris('can', '123456');
+const ctk = await gc.token(); await gc.form('/auth/cikis', {}, ctk);
+await gc.giris('can', '123456');
+const sayac2 = await sayacOku(istemci());
+sonuc('gir-çık ve yeni oturum ziyaretçi sayacını artırmaz', sayac1 >= 1 && sayac2 === sayac1, sayac1 + ' -> ' + sayac2);
 // Benzer ürünler: aynı kategoriden, ürünün kendisi ve "mağazasından" bölümündekiler tekrar etmez
 sayfa = (await m.istek('/urun/amigurumi-tavsan')).metin;
 const [ustKisim, benzerKismi = ''] = sayfa.split('Benzer ürünler');

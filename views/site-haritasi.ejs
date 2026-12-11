@@ -20,7 +20,26 @@
           <ul><% magazalar.forEach(m => { %><li><a href="/magaza/<%= m.kullaniciAdi %>"><%= m.magazaAdi || m.kullaniciAdi %></a></li><% }) %></ul>
         </details>
       </li>
-      <li><a href="/galeri">Galeri</a></li>
+      <li>
+        <!-- Galeri > albümler > yüklenen fotoğraflar (küçük resimleriyle) -->
+        <details class="dal">
+          <summary><a href="/galeri">Galeri</a> <span class="soluk kucuk">(<%= albumler.reduce((t, a) => t + a.resimler.length, 0) %>)</span></summary>
+          <ul>
+            <% albumler.forEach(a => { %>
+              <li>
+                <details class="dal">
+                  <summary><a href="/galeri?album=<%= encodeURIComponent(a.ad) %>"><%= a.ad %></a> <span class="soluk kucuk">(<%= a.resimler.length %>)</span></summary>
+                  <ul class="harita-resimler">
+                    <% a.resimler.forEach(r => { %>
+                      <li><a href="/galeri?album=<%= encodeURIComponent(a.ad) %>#resim-<%= r.id %>"><img src="<%= r.resim %>" alt="" loading="lazy"> <%= r.aciklama || 'Fotoğraf' %></a></li>
+                    <% }) %>
+                  </ul>
+                </details>
+              </li>
+            <% }) %>
+          </ul>
+        </details>
+      </li>
       <li><a href="/duyurular">Duyurular</a></li>
       <li><a href="/sss">S.S.S.</a></li>
       <li><a href="/auth/giris">Giriş yap</a> · <a href="/auth/kayit">Üye ol</a></li>

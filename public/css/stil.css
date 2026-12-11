@@ -528,5 +528,9 @@ a.satir:hover { color: inherit; outline: 1.5px dashed var(--turuncu); outline-of
   display: inline-block; width: 12px; transition: transform .15s; }
 .dal[open] > summary::before { transform: rotate(90deg); }
 .dal > summary:focus-visible { outline: 2px solid var(--turuncu); outline-offset: 2px; border-radius: 4px; }
-.dal > ul { border-left: 1px dashed var(--cizgi); margin-left: 5px; }
+.dal > ul { border-left: 1px dashed var(--cizgi); margin-left: 6px; padding-left: 26px; }   /* alt dallar biraz sağda */
+/* Galeri dalı: fotoğraflar küçük resimleriyle */
+.harita-resimler { list-style: none; }
+.harita-resimler a { display: inline-flex; align-items: center; gap: 8px; }
+.harita-resimler img { width: 30px; height: 30px; object-fit: cover; border-radius: 6px; }
 .kucuk-dugme { padding: 6px 14px; font-size: 13px; }
