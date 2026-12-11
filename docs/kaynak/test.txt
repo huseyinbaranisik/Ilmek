@@ -54,16 +54,16 @@ OK   süresi geçmiş kart reddedildi
 OK   stoktan fazla adet reddedildi 
 OK   boş sepet reddedildi 
 OK   misafir adres yazmadan ödeyemez 
-OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1797020691220
+OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1797021099263
 OK   teşekkür sayfası, toplam veritabanı fiyatıyla (2x220 + 240 = 680) 
 OK   kartın sadece son 4 hanesi görünüyor 
 OK   başkası sipariş sayfasını göremez (404) 
 OK   sorgulama: yanlış e-posta reddedildi 
 OK   sorgulama: numara + e-posta doğru -> sipariş 
 OK   üye ilk alışverişte adres formunu görüyor 
-OK   üye ödemesi /siparis/IL-1797020691325
+OK   üye ödemesi /siparis/IL-1797021099373
 OK   ikinci alışverişte adres sorulmuyor (hesapta kayıtlı) 
-OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1797020691357
+OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1797021099405
 OK   siparişlerimde "Hazırlanıyor" 
 OK   teslim almadan yorum yazılamaz 
 OK   favoriye ekle (JSON) 
@@ -88,10 +88,11 @@ OK   admin siparişler
 OK   admin panelinde ciro ve durumlar 
 OK   galeri: 4 albümde 27 fotoğraf {"Desenler":6,"Atölyeden":7,"İplikler":7,"Örerken":7}
 OK   galeri: büyük görünümde önceki/sonraki ve sayaç 
+OK   galeri: Instagram gibi noktalar, ortada dolan çubuk (her fotoğrafta 1) 
 OK   galeri: örgücünün mağazasına bağlantı 
 OK   galeri: albüm süzgeci (sadece İplikler) {"İplikler":7}
 OK   galeri: olmayan albüm -> hepsi 
-OK   galeri: admin resmi albüme ekledi /img/yuklenen/1797020692437-787292.png
+OK   galeri: admin resmi albüme ekledi /img/yuklenen/1797021100553-187046.png
 OK   galeri: yüklenen dosya klasörden açılıyor 
 OK   galeri: albüm seçilmeden eklenmez 
 OK   galeri: silinince dosya da silindi (404) 

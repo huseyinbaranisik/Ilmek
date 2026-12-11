@@ -281,6 +281,7 @@ sayfa = (await m.istek('/galeri')).metin;
 let say = albumSay(sayfa);
 sonuc('galeri: 4 albümde 27 fotoğraf', Object.keys(say).length === 4 && Object.values(say).reduce((t, x) => t + x, 0) === 27, JSON.stringify(say));
 sonuc('galeri: büyük görünümde önceki/sonraki ve sayaç', sayfa.includes('class="buyut-ok sonraki"') && sayfa.includes('1 / 27'));
+sonuc('galeri: Instagram gibi noktalar, ortada dolan çubuk (her fotoğrafta 1)', (sayfa.match(/class="nokta simdiki"/g) || []).length === 27 && sayfa.includes('class="nokta uzak-3"'));
 sonuc('galeri: örgücünün mağazasına bağlantı', sayfa.includes('href="/magaza/elif"'));
 say = albumSay((await m.istek('/galeri?album=' + encodeURIComponent('İplikler'))).metin);
 sonuc('galeri: albüm süzgeci (sadece İplikler)', JSON.stringify(say) === '{"İplikler":7}', JSON.stringify(say));

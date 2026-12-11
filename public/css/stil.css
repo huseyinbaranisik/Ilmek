@@ -433,6 +433,21 @@ a.satir:hover { color: inherit; outline: 1.5px dashed var(--turuncu); outline-of
 .buyut-ok.onceki { left: 16px; }
 .buyut-ok.sonraki { right: 16px; }
 .buyut-x { top: 16px; right: 16px; }
+
+/* Instagram gibi noktalar: o anki fotoğraf ortada geniş bir çubuk, içi soldan sağa dolar (5 sn) */
+.noktalar { display: flex; align-items: center; justify-content: center; gap: 6px; height: 12px; margin-top: 2px; }
+.nokta { display: block; width: 8px; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .45); transition: background .2s; }
+a.nokta:hover { background: rgba(255, 255, 255, .8); }
+.nokta.uzak-2 { width: 6px; height: 6px; }
+.nokta.uzak-3 { width: 4px; height: 4px; }
+.nokta.simdiki { width: 34px; background: rgba(255, 255, 255, .3); overflow: hidden; }   /* hafif gri zemin */
+.nokta.simdiki .dolum { display: block; height: 100%; width: 0; background: #fff; border-radius: 99px; }   /* beyaz dolum */
+/* Büyük görünüm açılınca (display: none -> flex) animasyon baştan başlar */
+.buyut:target .dolum { animation: dolum 5s linear forwards; }
+.buyut figure:hover .dolum { animation-play-state: paused; }    /* fotoğrafa bakarken durur */
+@keyframes dolum { from { width: 0; } to { width: 100%; } }
+/* Hareket azaltma ayarı açık olanlarda kendiliğinden geçiş yok */
+@media (prefers-reduced-motion: reduce) { .buyut:target .dolum { animation: none; width: 100%; } }
 @media (max-width: 576px) {
   .buyut img { max-width: 94vw; padding: 6px; }
   .buyut-ok { top: auto; bottom: 18px; transform: none; }

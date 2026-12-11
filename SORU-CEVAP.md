@@ -147,6 +147,9 @@ Evet. Ürün fotoğrafları `public/img/urunler/`, galeri fotoğrafları `public
 **Resme tıklayınca büyümesi nasıl oluyor?**
 JavaScript kullanmadan, CSS `:target` seçicisiyle. Resim linki `#resim-3` adresine gidiyor, CSS'teki `.buyut:target` kuralı o elemanı tam ekran gösteriyor. Büyük görünümdeki önceki/sonraki okları da birer bağlantı: komşu fotoğrafın `#resim-ID` adresine gidiyor. Komşular EJS'te `(i + 1) % resimler.length` ile bulunuyor, sonuncudan sonra birinciye dönülüyor. Altta "3 / 27" gibi bir sayaç var.
 
+**Alttaki noktalar ve kendiliğinden geçiş nasıl çalışıyor?**
+Instagram'daki kaydırmalı gönderiler gibi: o anki fotoğraf ortada geniş bir çubuk, iki yanında 3'er komşu nokta (kenara doğru küçülüyor, tıklanınca o fotoğrafa gidiyor). Noktalar EJS'te `(i + k + resimler.length) % resimler.length` ile seçiliyor, yani sondan başa dönüyor. Geniş çubuğun içi hafif gri, içindeki beyaz `.dolum` CSS animasyonuyla 5 saniyede soldan sağa doluyor (`@keyframes dolum`). Animasyon bitince `public/js/site.js`'teki `animationend` olayı sağ okun adresine geçiyor. `location.replace` kullanıldığı için tarayıcının geçmişi dolmuyor; "geri" tuşu galeriye dönüyor. Fotoğrafın üstüne gelince animasyon duruyor (`animation-play-state: paused`). Bilgisayarında "hareketi azalt" ayarı açık olanlarda kendiliğinden geçiş yok.
+
 **Resimleri nerede tutuyorsun?**
 Veritabanında değil, klasörde. Örnek ürün resimleri `public/img/urunler/`, yüklenen resimler `public/img/yuklenen/`. Veritabanına sadece adres (URL) yazılıyor: `urun.resim = "/img/urunler/bere.jpg"`. EJS bunu `<img src="<%= u.resim %>">` içine koyuyor, `express.static("public")` dosyayı o adresten sunuyor.
 
@@ -332,7 +335,7 @@ Bootstrap 5 + kendi `public/css/stil.css` dosyam. Bootstrap'ten navbar (telefond
 ## Test
 
 **Projeyi nasıl test ettin?**
-`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (140 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
+`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (141 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
 
 ---
 

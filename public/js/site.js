@@ -341,3 +341,15 @@ document.querySelectorAll('[data-harita]').forEach(function (dugme) {
     document.querySelectorAll('details.dal').forEach(function (dal) { dal.open = ac; });
   });
 });
+
+// ---------- Galeri: dolum çubuğu bitince sonraki fotoğrafa geç ----------
+// Çubuğun dolması CSS animasyonu (stil.css -> @keyframes dolum). Animasyon bitince bu olay gelir;
+// sonraki fotoğrafın adresi sağ okun href'inde yazılı. location.replace geçmişi doldurmasın diye:
+// "geri" tuşu galeriye döner, 20 fotoğraf geri gitmez.
+document.querySelectorAll('.buyut .dolum').forEach(function (dolum) {
+  dolum.addEventListener('animationend', function () {
+    const buyut = dolum.closest('.buyut');
+    const sonraki = buyut.querySelector('.buyut-ok.sonraki');
+    if (sonraki && location.hash === '#' + buyut.id) location.replace(sonraki.getAttribute('href'));
+  });
+});
