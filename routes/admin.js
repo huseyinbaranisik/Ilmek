@@ -35,7 +35,10 @@ router.get("/basvurular", adminController.basvurular);              // mağaza b
 router.post("/basvurular/:id/onayla", adminController.basvuruOnayla);
 router.post("/basvurular/:id/reddet", adminController.basvuruReddet);
 
-router.get("/kullanicilar", adminController.kullanicilar);
+router.get("/kullanicilar", adminController.kullanicilar);                 // ?tur=uye|satici|admin
+router.post("/kullanicilar", adminController.kullaniciEkle);                // yeni hesap
+router.post("/kullanicilar/:id/rol", adminController.rolDegistir);          // admin yap / üye yap
+router.post("/kullanicilar/:id/magaza-kapat", adminController.magazaKapat); // mağaza yetkisini geri al
 
 router.get("/kayitlar", adminController.kayitlar);   // işlem kaydı (?islem=giris-hatali)
 router.get("/eposta", adminController.epostalar);    // deneme posta kutusu (sahte e-postalar)

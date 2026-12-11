@@ -466,5 +466,44 @@ await sf2.form('/auth/sifremi-unuttum', { kimlik: 'zeynep' }, await sf2.token('/
 sayfa = (await a.istek('/admin/eposta')).metin;
 sonuc('şifremi unuttum aynı oturumdan dakikada bir', sayfa.split('İlmek şifre sıfırlama').length - 1 === 2);
 
+
+// ---------- Admin: kullanıcı ekleme ve yetkiler ----------
+const yk = istemci(); await yk.giris('admin', 'admin123');
+let ktk = await yk.token('/admin/kullanicilar');
+const kSayfa = async () => (await yk.istek('/admin/kullanicilar')).metin;
+r = await yk.form('/admin/kullanicilar', { kullaniciAdi: 'yeniuye', sifre: '123456', tur: 'uye' }, 'yanlis-anahtar');
+sonuc('kullanıcı ekleme CSRF anahtarı olmadan reddedilir (403)', r.durum === 403 && !(await kSayfa()).includes('>yeniuye<'));
+r = await yk.form('/admin/kullanicilar', { kullaniciAdi: 'CAN', sifre: '123456', tur: 'uye' }, ktk);
+sonuc('alınmış kullanıcı adıyla (büyük harf) hesap açılmaz', r.durum === 400 && r.metin.includes('alınmış'));
+r = await yk.form('/admin/kullanicilar', { kullaniciAdi: 'magazaci', sifre: '123456', tur: 'satici', magazaAdi: '' }, ktk);
+sonuc('mağaza sahibi mağaza adı olmadan açılmaz', r.durum === 400 && r.metin.includes('mağaza adı yazın') && r.metin.includes('value="magazaci"'));
+r = await yk.form('/admin/kullanicilar', { kullaniciAdi: 'magazaci', sifre: '123456', tur: 'satici', magazaAdi: 'Yeni Tezgah', sehir: 'Van', eposta: 'm@ornek.com' }, ktk);
+const mk = istemci(); await mk.giris('magazaci', '123456');
+sonuc('admin mağaza sahibi açtı: başvurusuz ürün ekleyebilir', r.durum === 302 && (await mk.istek('/hesap/urun/yeni')).durum === 200);
+await yk.form('/admin/kullanicilar', { kullaniciAdi: 'yeniuye', sifre: '123456', tur: 'uye' }, ktk);
+const nu = istemci(); await nu.giris('yeniuye', '123456');
+sonuc('admin üye açtı: üye panele giremez', (await nu.istek('/admin')).durum === 403);
+let ks = await kSayfa();
+const kid = (ad) => ks.slice(ks.indexOf('>' + ad + '<')).match(/\/admin\/kullanicilar\/(\d+)\/rol/)[1];
+r = await yk.form('/admin/kullanicilar/' + kid('yeniuye') + '/rol', { rol: 'admin' }, ktk);
+const nu2 = istemci(); await nu2.giris('yeniuye', '123456');
+sonuc('admin yaptı: yeni girişte panele girer', (await nu2.istek('/admin')).durum === 200);
+sonuc('yetki değişince eski oturum kapandı', (await nu.istek('/hesap/bilgilerim')).durum === 302);
+const benSatir = ks.slice(ks.indexOf('(sen)')).split('kullanici-satir')[0];
+sonuc('admin kendi satırında yetki düğmesi görmez', ks.includes('(sen)') && !benSatir.includes('/rol'));
+r = await nu2.form('/admin/kullanicilar/' + kid('yeniuye') + '/rol', { rol: 'uye' }, await nu2.token('/admin/kullanicilar'));
+sonuc('admin kendi yetkisini değiştiremez', (await nu2.istek('/admin')).durum === 200);
+r = await yk.form('/admin/kullanicilar/' + kid('yeniuye') + '/rol', { rol: 'uye' }, ktk);
+sonuc('adminliği alındı: panele giremez', (await nu2.istek('/admin')).durum === 302);
+ks = await kSayfa();
+const ayseId = ks.slice(ks.indexOf('>ayse<')).match(/\/admin\/kullanicilar\/(\d+)\/magaza-kapat/)[1];
+r = await yk.form('/admin/kullanicilar/' + ayseId + '/magaza-kapat', { neden: '' }, ktk);
+sonuc('mağaza nedeni yazılmadan kapatılmaz', (await yk.istek('/magaza/ayse')).metin.includes("Ayşe&#39;nin İlmekleri"));
+r = await yk.form('/admin/kullanicilar/' + ayseId + '/magaza-kapat', { neden: 'Test: kurallara aykırı ürün' }, ktk);
+const ayseUrun = (await istemci().istek('/magaza/ayse')).metin;
+sonuc('mağaza kapandı: ürünleri yayından kalktı', r.durum === 302 && !ayseUrun.includes('class="urun-kart'));
+sonuc('işlem kaydına yetki işlemleri yazıldı', (await yk.istek('/admin/kayitlar?islem=kullanici-ekle')).metin.includes('magazaci (Mağaza sahibi)') &&
+  (await yk.istek('/admin/kayitlar?islem=yetki-degis')).metin.includes('yeniuye admin yapıldı'));
+
 console.log(hataSayisi ? '\n' + hataSayisi + ' kontrol başarısız' : '\nBütün kontroller geçti');
 process.exitCode = hataSayisi ? 1 : 0;

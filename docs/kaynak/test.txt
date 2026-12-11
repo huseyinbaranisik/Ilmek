@@ -54,16 +54,16 @@ OK   süresi geçmiş kart reddedildi
 OK   stoktan fazla adet reddedildi 
 OK   boş sepet reddedildi 
 OK   misafir adres yazmadan ödeyemez 
-OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1797021099263
+OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1797021452189
 OK   teşekkür sayfası, toplam veritabanı fiyatıyla (2x220 + 240 = 680) 
 OK   kartın sadece son 4 hanesi görünüyor 
 OK   başkası sipariş sayfasını göremez (404) 
 OK   sorgulama: yanlış e-posta reddedildi 
 OK   sorgulama: numara + e-posta doğru -> sipariş 
 OK   üye ilk alışverişte adres formunu görüyor 
-OK   üye ödemesi /siparis/IL-1797021099373
+OK   üye ödemesi /siparis/IL-1797021452306
 OK   ikinci alışverişte adres sorulmuyor (hesapta kayıtlı) 
-OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1797021099405
+OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1797021452342
 OK   siparişlerimde "Hazırlanıyor" 
 OK   teslim almadan yorum yazılamaz 
 OK   favoriye ekle (JSON) 
@@ -92,7 +92,7 @@ OK   galeri: Instagram gibi noktalar, ortada dolan çubuk (her fotoğrafta 1)
 OK   galeri: örgücünün mağazasına bağlantı 
 OK   galeri: albüm süzgeci (sadece İplikler) {"İplikler":7}
 OK   galeri: olmayan albüm -> hepsi 
-OK   galeri: admin resmi albüme ekledi /img/yuklenen/1797021100553-187046.png
+OK   galeri: admin resmi albüme ekledi /img/yuklenen/1797021453394-771691.png
 OK   galeri: yüklenen dosya klasörden açılıyor 
 OK   galeri: albüm seçilmeden eklenmez 
 OK   galeri: silinince dosya da silindi (404) 
@@ -141,5 +141,18 @@ OK   aynı adla ikinci kategori eklenemiyor
 OK   sıfırlama bağlantısı sitenin kendi adresiyle http://localhost:3100
 OK   şifre değişince eski oturum kapandı /auth/giris?url=%2Fhesap%2Fbilgilerim
 OK   şifremi unuttum aynı oturumdan dakikada bir 
+OK   kullanıcı ekleme CSRF anahtarı olmadan reddedilir (403) 
+OK   alınmış kullanıcı adıyla (büyük harf) hesap açılmaz 
+OK   mağaza sahibi mağaza adı olmadan açılmaz 
+OK   admin mağaza sahibi açtı: başvurusuz ürün ekleyebilir 
+OK   admin üye açtı: üye panele giremez 
+OK   admin yaptı: yeni girişte panele girer 
+OK   yetki değişince eski oturum kapandı 
+OK   admin kendi satırında yetki düğmesi görmez 
+OK   admin kendi yetkisini değiştiremez 
+OK   adminliği alındı: panele giremez 
+OK   mağaza nedeni yazılmadan kapatılmaz 
+OK   mağaza kapandı: ürünleri yayından kalktı 
+OK   işlem kaydına yetki işlemleri yazıldı 
 
 Bütün kontroller geçti

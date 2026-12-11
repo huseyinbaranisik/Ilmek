@@ -1,4 +1,4 @@
-<img src="docs/hero.png" alt="İlmek: a hand-knitted marketplace. Left: the logo, the title, a short description and three facts, 160 products, 8 categories and 141 checks. Right: the real home page in its light theme, with the hero card, the announcement strip and the category cards." width="100%">
+<img src="docs/hero.png" alt="İlmek: a hand-knitted marketplace. Left: the logo, the title, a short description and three facts, 160 products, 8 categories and 154 checks. Right: the real home page in its light theme, with the hero card, the announcement strip and the category cards." width="100%">
 
 <p align="center">
   <a href="#demo">Demo</a> ·
@@ -39,7 +39,7 @@ It is my term project for MYAZ470 Internet and Web Programming, built with the c
   <tr><td><b>Honest reviews</b></td><td>Only a member who received the product can rate it (1–5) and write a review. The average is kept on the product.</td></tr>
   <tr><td><b>Find things</b></td><td>8 categories with 20 products each, search, yarn filters, a price range, sorting, 24 products per page and same-category suggestions on each product page.</td></tr>
   <tr><td><b>Gallery</b></td><td>27 workshop photos in 4 albums. A photo can link to the knitter's shop. Open one large and step through with arrows, no JavaScript.</td></tr>
-  <tr><td><b>Admin panel</b></td><td>Approve products, manage categories, announcements, FAQ and gallery, see all orders and users, total sales and orders by status.</td></tr>
+  <tr><td><b>Admin panel</b></td><td>Approve products and store applications, add users and change their rights, manage categories, announcements, FAQ and gallery, see all orders, total sales and orders by status.</td></tr>
   <tr><td><b>Security</b></td><td>Five wrong passwords lock that login for 10 minutes. Security headers with <code>helmet</code> (Content-Security-Policy, no framing). An audit log records every admin action and every sign-in, successful or not, with time and address.</td></tr>
   <tr><td><b>Forgot password</b></td><td>A random, single-use reset link valid for 30 minutes. Only its SHA-256 hash is stored. The e-mail is a mock: it lands in an admin "test mailbox" and the server console.</td></tr>
   <tr><td><b>Site info</b></td><td>Visitor counter, online users, announcements, FAQ, a tree site map whose branches open and close, and a <code>sitemap.xml</code> that shows as a readable table in the browser.</td></tr>
@@ -77,18 +77,18 @@ The project follows the course's MVC layout:
 
 <p align="center"><img src="docs/test.png" alt="Fig. 4: real output of npm test: the last checks, gallery albums, admin upload and file deletion, all OK, and the line Bütün kontroller geçti." width="100%"></p>
 
-<p align="center"><sub><b>Fig. 4</b> · Real <code>npm test</code> output on a fresh database: 141 checks passed. The full log is in <a href="docs/kaynak/test.txt"><code>docs/kaynak/test.txt</code></a>.</sub></p>
+<p align="center"><sub><b>Fig. 4</b> · Real <code>npm test</code> output on a fresh database: 154 checks passed. The full log is in <a href="docs/kaynak/test.txt"><code>docs/kaynak/test.txt</code></a>.</sub></p>
 
 ## Course requirements
 
 | Requirement | Where |
 |---|---|
 | Site map | `/site-haritasi` for people (a tree, branches open and close), `/sitemap.xml` for search engines (drawn as a table in the browser) |
-| Visitor counter | Footer and admin panel; each new session counts once |
+| Visitor counter | Footer and admin panel; each IP address counts once a day (logging out and in does not add to it) |
 | Online users | Footer and admin panel; anyone seen in the last 60 seconds |
 | Announcements | `/duyurular`, the strip on the home page, added from the admin panel |
 | Gallery | `/galeri`, 4 albums; admin uploads with an album and an optional knitter |
-| Admin panel and roles | `/admin`; guest, member and admin (`isAuth`, `isAdmin`) |
+| Admin panel and roles | `/admin`; guest, member, store owner and admin (`isAuth`, `isSatici`, `isAdmin`). Admins add users, make or unmake admins, approve store applications and can close a store |
 | CSRF | `csurf`: a hidden `_csrf` field in forms, an `x-csrf-token` header in fetch calls |
 | Slugify | `/urun/sac-orgulu-kazak`, `/kategori/bere-ve-sapka`, `/duyuru/ilmek-acildi` |
 | FAQ | `/sss`: visitors ask, the question is published once the admin answers |
@@ -176,7 +176,7 @@ MYAZ470 İnternet ve Web Programlama dersinin dönem projesi; dersteki teknoloji
   <tr><td><b>Galeri</b></td><td>4 albümde 27 atölye fotoğrafı. Fotoğraf örgücünün mağazasına bağlanabilir. Büyütüp oklarla gezilir, JavaScript yok.</td></tr>
   <tr><td><b>Güvenlik</b></td><td>5 yanlış şifreden sonra o giriş 10 dakika kilitlenir. <code>helmet</code> ile güvenlik başlıkları (Content-Security-Policy, başka sitede çerçeveye alınamama). İşlem kaydı, her admin işlemini ve başarılı ya da hatalı her girişi zaman ve adresle tutar.</td></tr>
   <tr><td><b>Şifremi unuttum</b></td><td>30 dakika geçerli, tek kullanımlık, rastgele bir bağlantı. Veritabanında sadece SHA-256 özeti durur. E-posta sahte: admin panelindeki "deneme posta kutusu"na ve sunucu konsoluna düşer.</td></tr>
-  <tr><td><b>Admin paneli</b></td><td>Ürün onayı; kategori, duyuru, S.S.S. ve galeri yönetimi; bütün siparişler ve kullanıcılar, toplam satış ve duruma göre siparişler.</td></tr>
+  <tr><td><b>Admin paneli</b></td><td>Ürün ve mağaza başvurusu onayı; kullanıcı ekleme ve yetkilendirme; kategori, duyuru, S.S.S. ve galeri yönetimi; bütün siparişler, toplam satış ve duruma göre siparişler.</td></tr>
   <tr><td><b>Site bilgileri</b></td><td>Ziyaretçi sayacı, çevrimiçi sayısı, duyurular, S.S.S., dalları açılıp kapanan ağaç site haritası ve tarayıcıda tablo olarak görünen <code>sitemap.xml</code>.</td></tr>
   <tr><td><b>Açık ve koyu tema</b></td><td>Menüde ay/güneş düğmesi. Seçim yapılana kadar bilgisayarın ayarına uyar, sonra seçimi hatırlar.</td></tr>
 </table>
@@ -197,18 +197,18 @@ Dersteki MVC yapısı: `models/` tablolar, `routes/` adresler, `controller/` her
 | Giriş kilidi ve online sayısı hafızada | Basit ve hızlı; sunucu yeniden başlayınca sıfırlanır, ders projesi için yeterli. |
 | Koyu tema CSS değişkenlerinden | Bütün renkler değişken; `[data-tema="koyu"]` onları değiştirir, sayfalara dokunmak gerekmedi. |
 
-Şekil 4: boş veritabanında gerçek `npm test` çıktısı, 141 kontrolün hepsi geçti.
+Şekil 4: boş veritabanında gerçek `npm test` çıktısı, 154 kontrolün hepsi geçti.
 
 ### Ders kriterleri
 
 | Kriter | Nerede |
 |---|---|
 | Site haritası | `/site-haritasi` (ziyaretçiler için; dalları açılıp kapanan ağaç), `/sitemap.xml` (arama motorları için; tarayıcıda tablo olarak görünür) |
-| Ziyaretçi sayacı | Sayfanın altı ve admin paneli; her yeni oturum bir kez sayılır |
+| Ziyaretçi sayacı | Sayfanın altı ve admin paneli; her IP adresi günde bir kez sayılır (gir-çık yapmak artırmaz) |
 | Online kullanıcı sayısı | Sayfanın altı ve admin paneli; son 60 saniyede görülenler |
 | Duyuru modülü | `/duyurular`, ana sayfadaki şerit, admin panelinden ekleme |
 | Galeri | `/galeri`, 4 albüm; admin albüm ve isteğe bağlı örgücü seçerek yükler |
-| Admin paneli ve roller | `/admin`; misafir, üye ve admin (`isAuth`, `isAdmin`) |
+| Admin paneli ve roller | `/admin`; misafir, üye, mağaza sahibi ve admin (`isAuth`, `isSatici`, `isAdmin`). Admin kullanıcı ekler, admin yapar ya da adminliği alır, mağaza başvurularını onaylar, mağazayı kapatabilir |
 | CSRF | `csurf`: formlarda gizli `_csrf` alanı, fetch isteklerinde `x-csrf-token` başlığı |
 | Slugify | `/urun/sac-orgulu-kazak`, `/kategori/bere-ve-sapka`, `/duyuru/ilmek-acildi` |
 | S.S.S. | `/sss`: ziyaretçi sorar, admin cevaplayınca yayınlanır |

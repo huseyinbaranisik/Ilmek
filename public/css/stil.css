@@ -549,3 +549,33 @@ a.nokta:hover { background: rgba(255, 255, 255, .8); }
 .harita-resimler a { display: inline-flex; align-items: center; gap: 8px; }
 .harita-resimler img { width: 30px; height: 30px; object-fit: cover; border-radius: 6px; }
 .kucuk-dugme { padding: 6px 14px; font-size: 13px; }
+
+/* ---------- Admin > Kullanıcılar: ekleme formu ve yetki düğmeleri ---------- */
+.kullanici-ekle > summary { cursor: pointer; list-style: none; }
+.kullanici-ekle > summary::-webkit-details-marker { display: none; }
+.kullanici-ekle > summary::after { content: "\F282"; font-family: "bootstrap-icons"; float: right; color: var(--soluk); transition: transform .2s; }
+.kullanici-ekle[open] > summary::after { transform: rotate(180deg); }
+/* Hesap türü: üç kart, seçilen turuncu çerçeveli */
+.tur-sec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tur-sec label { cursor: pointer; }
+.tur-sec input { position: absolute; opacity: 0; }
+.tur-sec span { display: block; height: 100%; padding: 10px 12px; border: 1.5px solid var(--cizgi); border-radius: 12px; background: var(--beyaz); }
+.tur-sec small { display: block; color: var(--soluk); font-size: 12px; margin-top: 2px; }
+.tur-sec .bi { color: var(--turuncu); }
+.tur-sec input:checked + span { border-color: var(--turuncu); box-shadow: 0 0 0 3px var(--turuncu-golge, rgba(196, 98, 58, .15)); }
+.tur-sec input:focus-visible + span { outline: 2px solid var(--turuncu); outline-offset: 2px; }
+/* Mağaza adı alanları sadece "Mağaza sahibi" seçiliyken */
+.magaza-alanlari { display: none; }
+form:has(input[name="tur"][value="satici"]:checked) .magaza-alanlari { display: flex; }
+.yetki-dugmeleri { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.kapat-ac { text-align: right; }
+.kapat-ac > summary { display: inline-block; list-style: none; cursor: pointer; }
+.kapat-ac > summary::-webkit-details-marker { display: none; }
+.kapat-form { display: flex; gap: 6px; margin-top: 6px; }
+.kapat-form .giris-kutu { padding: 6px 10px; font-size: 13px; min-width: 200px; }
+@media (max-width: 767px) {
+  .tur-sec { grid-template-columns: 1fr; }
+  .kullanici-satir { flex-wrap: wrap; }
+  .yetki-dugmeleri { width: 100%; }
+  .kapat-form .giris-kutu { min-width: 0; flex: 1; }
+}

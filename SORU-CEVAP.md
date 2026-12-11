@@ -218,8 +218,11 @@ Anahtar sayfanın `<meta name="csrf-token">` etiketinde. `site.js` bunu okuyup i
 **Dosya yükleme formlarında anahtar neden adreste (`?_csrf=...`)?**
 Bu formlar `multipart/form-data` biçiminde. csurf, multer'dan önce çalıştığı için o anda `req.body` boş. csurf adresteki `_csrf` değerine de baktığı için anahtarı oraya koyduk.
 
+**Bütün formlarda var mı?**
+Evet. `app.use(csurf())` bütün adreslerden (route'lardan) önce yazıldığı için sitedeki her POST isteği kontrol ediliyor; bir formda `_csrf` unutulsa o form çalışmaz, korumasız kalmaz. Yeni eklenen admin formlarında (kullanıcı ekleme, admin yapma, mağaza kapatma) da gizli alan var.
+
 **Nasıl test edersin?**
-Tarayıcının geliştirici araçlarında gizli `_csrf` alanının değerini değiştirip formu gönderirsen "Güvenlik hatası" sayfası çıkar. `test/test.mjs` de bunu deniyor.
+Tarayıcının geliştirici araçlarında gizli `_csrf` alanının değerini değiştirip formu gönderirsen "Güvenlik hatası" sayfası çıkar. `test/test.mjs` de bunu deniyor: anahtarsız ya da yanlış anahtarlı form 403 alıyor, yanlış anahtarla gönderilen "kullanıcı ekle" formu hesap açmıyor.
 
 ---
 
@@ -335,7 +338,7 @@ Bootstrap 5 + kendi `public/css/stil.css` dosyam. Bootstrap'ten navbar (telefond
 ## Test
 
 **Projeyi nasıl test ettin?**
-`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (141 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
+`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (154 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
 
 ---
 
@@ -430,6 +433,14 @@ Hayır. Eskiden üye "Hesap bilgilerim"de mağaza adı yazınca satıcı oluyord
 
 **Aynı mağaza adını iki kişi alabilir mi?**
 Hayır. `helpers/magaza.js` hem açık mağazalara hem bekleyen başvurulara bakar, büyük/küçük harfe bakmaz. SQLite'ın `lower()` fonksiyonu "İ" gibi Türkçe harfleri küçültmediği için karşılaştırma JavaScript'te `toLocaleLowerCase("tr")` ile yapılıyor. Admin onaylarken de tekrar kontrol ediliyor.
+
+**Admin kullanıcı ekleyip yetki verebiliyor mu?**
+Evet, `/admin/kullanicilar` sayfasında (`controller/admin.js`: `kullaniciEkle`, `rolDegistir`, `magazaKapat`).
+- **Kullanıcı ekle:** kullanıcı adı, şifre, isteğe bağlı e-posta ve hesap türü: Üye, Mağaza sahibi ya da Admin. Kayıt sayfasındaki kurallar aynen geçerli (ad 3-20 karakter, şifre en az 6, büyük/küçük harf farkıyla aynı ad olmaz), şifre bcrypt ile saklanıyor. "Mağaza sahibi" seçilince mağaza adı da isteniyor; admin kendisi açtığı için başvuru gerekmiyor. Şifre e-postayla gönderilmiyor.
+- **Admin yap / Üye yap:** `rolId` değişiyor (1 = Admin, 2 = Üye). Kişinin `oturumSurumu` da 1 artıyor, böylece açık oturumu kapanıyor; tekrar girince yeni yetkisiyle giriyor. Aksi halde adminliği alınan biri çıkış yapana kadar panelde kalırdı, çünkü "admin mi?" bilgisi girişte oturuma yazılıyor.
+- **Admin kendi yetkisini değiştiremez:** kendi satırında düğme yok, sunucu da reddediyor. Böylece son admin kendini yanlışlıkla üye yapıp paneli sahipsiz bırakamaz.
+- **Mağazayı kapat:** nedeni yazılıyor; mağaza adı siliniyor ve ürünleri yayından kalkıyor (`onayli: false`), ikisi bir transaction içinde. Kişi üye olarak kalıyor, isterse tekrar başvuruyor.
+- Hepsi işlem kaydına (`/admin/kayitlar`) yazılıyor: "Kullanıcı ekleme", "Yetki değişikliği", "Mağaza kapatma".
 
 **Reddedilen üye ne yapar?**
 Başvuru sayfasında nedeni görür; form eski bilgileriyle dolu gelir, düzeltip tekrar başvurur. Aynı anda sadece bir bekleyen başvuru olabilir. Onay ve red işlem kaydına yazılır, üyeye (sahte) e-posta gider.

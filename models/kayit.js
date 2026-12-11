@@ -31,6 +31,9 @@ Kayit.ISLEMLER = {
   "magaza-basvuru": { ad: "Mağaza başvurusu",     renk: "mavi" },
   "magaza-onay":    { ad: "Mağaza onayı",         renk: "yesil" },
   "magaza-red":     { ad: "Mağaza reddi",         renk: "kirmizi" },
+  "magaza-kapat":   { ad: "Mağaza kapatma",       renk: "kirmizi" },
+  "kullanici-ekle": { ad: "Kullanıcı ekleme",     renk: "yesil" },
+  "yetki-degis":    { ad: "Yetki değişikliği",    renk: "mavi" },
 };
 
 module.exports = Kayit;

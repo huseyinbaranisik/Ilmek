@@ -2,7 +2,8 @@
 //  controller/admin.js - Admin paneli
 //  Bu fonksiyonlara sadece adminler ulaşabilir (routes/admin.js -> isAdmin)
 // ============================================================
-const { fn, col, Op } = require("sequelize");
+const { fn, col, Op, where } = require("sequelize");
+const bcrypt = require("bcrypt");
 const Urun = require("../models/urun");
 const Kategori = require("../models/kategori");
 const Kullanici = require("../models/kullanici");
@@ -369,15 +370,147 @@ exports.basvuruReddet = async (req, res, next) => {
   }
 };
 
-// ---------- Kullanıcılar ----------
+// ---------- Kullanıcılar ve yetkiler ----------
+// Üç tür hesap var:
+//   Üye            -> alışveriş yapar (rol: Üye)
+//   Mağaza sahibi  -> Üye + admin onaylı mağaza adı (magazaAdi dolu), ürün ekleyebilir
+//   Admin          -> yönetim paneline girer (rol: Admin)
+// Üyeler mağaza açmak için başvurur (/admin/basvurular). Admin burada ayrıca:
+//   yeni hesap açabilir, birini admin yapabilir / adminliğini alabilir, mağaza yetkisini geri alabilir.
+const TURLER = { uye: "Üye", satici: "Mağaza sahibi", admin: "Admin" };
+
+function hesapTuru(k) {
+  if (k.rol && k.rol.ad === "Admin") return "admin";
+  return k.magazaAdi ? "satici" : "uye";
+}
+
+// Sayfayı çizer. Form hatalıysa yazılanlar kaybolmasın diye form ve hata da gönderilir.
+async function kullaniciSayfasi(req, res, form, hata) {
+  let tur = "";
+  if (TURLER[req.query.tur]) tur = req.query.tur;   // ?tur=satici ile süzme
+
+  const hepsi = await Kullanici.findAll({ include: Rol, order: [["id", "ASC"]] });
+  const sayilar = { uye: 0, satici: 0, admin: 0 };
+  const kullanicilar = [];
+  for (const k of hepsi) {
+    k.tur = hesapTuru(k);
+    sayilar[k.tur]++;
+    if (tur && k.tur !== tur) continue;
+    k.urunSayisi = await Urun.count({ where: { kullaniciId: k.id } });
+    k.siparisSayisi = await Siparis.count({ where: { aliciId: k.id } });
+    kullanicilar.push(k);
+  }
+  res.status(hata ? 400 : 200).render("admin/kullanicilar", {
+    kullanicilar: kullanicilar, sayilar: sayilar, toplam: hepsi.length, tur: tur, TURLER: TURLER,
+    form: form || { tur: "uye" }, hata: hata || null,
+  });
+}
+
 exports.kullanicilar = async (req, res, next) => {
   try {
-    const kullanicilar = await Kullanici.findAll({ include: Rol, order: [["id", "ASC"]] });
-    for (const k of kullanicilar) {
-      k.urunSayisi = await Urun.count({ where: { kullaniciId: k.id } });
-      k.siparisSayisi = await Siparis.count({ where: { aliciId: k.id } });
+    await kullaniciSayfasi(req, res);
+  } catch (hata) {
+    next(hata);
+  }
+};
+
+// Yeni hesap. Kayıt sayfasındaki kurallar geçerli; "Mağaza sahibi" seçilirse mağaza adı da gerekir
+// (admin kendisi açtığı için başvuru beklemez).
+exports.kullaniciEkle = async (req, res, next) => {
+  try {
+    const form = {
+      kullaniciAdi: yazi(req.body.kullaniciAdi),
+      eposta: yazi(req.body.eposta).slice(0, 100),
+      tur: TURLER[req.body.tur] ? req.body.tur : "uye",
+      magazaAdi: yazi(req.body.magazaAdi).slice(0, 60),
+      sehir: yazi(req.body.sehir).slice(0, 40),
+    };
+    const sifre = typeof req.body.sifre === "string" ? req.body.sifre : "";
+
+    let hata = null;
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(form.kullaniciAdi)) hata = "Kullanıcı adı 3-20 karakter olmalı (harf, rakam, _).";
+    else if (sifre.trim().length < 6) hata = "Şifre en az 6 karakter olmalı.";
+    else if (form.eposta && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.eposta)) hata = "E-posta adresi geçersiz.";
+    else if (form.tur === "satici" && form.magazaAdi.length < 3) hata = "Mağaza sahibi için mağaza adı yazın (en az 3 karakter).";
+    // "Can" varken "can" açılamasın (giriş de büyük/küçük harfe bakmıyor)
+    else if (await Kullanici.findOne({ where: where(fn("lower", col("kullaniciAdi")), form.kullaniciAdi.toLowerCase()) })) hata = "Bu kullanıcı adı alınmış.";
+    else if (form.tur === "satici" && await magazaAdiAlinmis(form.magazaAdi, 0)) hata = "Bu mağaza adı başka bir üyede var.";
+    if (hata) return kullaniciSayfasi(req, res, form, hata);
+
+    await Kullanici.create({
+      kullaniciAdi: form.kullaniciAdi,
+      sifre: await bcrypt.hash(sifre, 10),
+      eposta: form.eposta || null,
+      rolId: form.tur === "admin" ? 1 : 2,        // 1 = Admin, 2 = Üye (models/dummy-data.js)
+      magazaAdi: form.tur === "satici" ? form.magazaAdi : null,
+      sehir: form.tur === "satici" ? (form.sehir || null) : null,
+    });
+    await kaydet(req, "kullanici-ekle", form.kullaniciAdi + " (" + TURLER[form.tur] + ")");
+    if (form.eposta) {
+      // Şifre e-postayla gönderilmez; yönetici kişiye kendisi iletir, kişi Hesabım'dan değiştirir
+      eposta.gonder(form.eposta, "İlmek hesabın açıldı",
+        "Merhaba " + form.kullaniciAdi + ",\n\nYönetici senin için bir İlmek hesabı açtı (" + TURLER[form.tur] + ").\n" +
+        "Şifreni yöneticiden alıp giriş yaptıktan sonra Hesabım > Şifre'den değiştirebilirsin.\n\nİlmek");
     }
-    res.render("admin/kullanicilar", { kullanicilar });
+    req.session.mesaj = { tur: "basari", metin: form.kullaniciAdi + " hesabı açıldı (" + TURLER[form.tur] + ")." };
+    res.redirect("/admin/kullanicilar");
+  } catch (hata) {
+    next(hata);
+  }
+};
+
+// Admin yap / Üye yap. Admin kendi yetkisini değiştiremez: böylece panelde en az bir admin hep kalır.
+// Yetki değişince kişinin oturum sürümü artar, açık oturumu kapanır; tekrar girince yeni yetkisiyle girer.
+exports.rolDegistir = async (req, res, next) => {
+  try {
+    const kisi = await Kullanici.findByPk(req.params.id, { include: Rol });
+    const yeniRol = req.body.rol === "admin" ? 1 : 2;
+    if (!kisi) {
+      req.session.mesaj = { tur: "hata", metin: "Kullanıcı bulunamadı." };
+    } else if (kisi.id === req.session.kullanici.id) {
+      req.session.mesaj = { tur: "hata", metin: "Kendi yetkini değiştiremezsin; başka bir admin değiştirebilir." };
+    } else if (kisi.rolId === yeniRol) {
+      req.session.mesaj = { tur: "uyari", metin: kisi.kullaniciAdi + " zaten " + (yeniRol === 1 ? "admin" : "üye") + "." };
+    } else {
+      await kisi.update({ rolId: yeniRol, oturumSurumu: kisi.oturumSurumu + 1 });
+      const ne = yeniRol === 1 ? "admin yapıldı" : "adminliği alındı";
+      await kaydet(req, "yetki-degis", kisi.kullaniciAdi + " " + ne);
+      req.session.mesaj = { tur: "basari", metin: kisi.kullaniciAdi + " " + ne + ". Açık oturumu kapandı, tekrar girince yeni yetkisiyle girer." };
+    }
+    res.redirect("/admin/kullanicilar");
+  } catch (hata) {
+    next(hata);
+  }
+};
+
+// Mağaza yetkisini geri al: mağaza adı silinir, ürünleri yayından kalkar (onaysız olur).
+// Kişi üye olarak kalır; isterse tekrar başvurur, onaylanırsa ürünlerini admin yeniden onaylar.
+exports.magazaKapat = async (req, res, next) => {
+  try {
+    const kisi = await Kullanici.findByPk(req.params.id);
+    const neden = yazi(req.body.neden).slice(0, 300);
+    if (!kisi || !kisi.magazaAdi) {
+      req.session.mesaj = { tur: "hata", metin: "Bu kullanıcının mağazası yok." };
+      return res.redirect("/admin/kullanicilar");
+    }
+    if (!neden) {
+      req.session.mesaj = { tur: "hata", metin: "Mağaza yetkisini alırken nedenini yazın; kişiye e-postayla gider." };
+      return res.redirect("/admin/kullanicilar");
+    }
+    const magazaAdi = kisi.magazaAdi;
+    let kalkan = 0;
+    await db.transaction(async (t) => {
+      [kalkan] = await Urun.update({ onayli: false }, { where: { kullaniciId: kisi.id, onayli: true }, transaction: t });
+      await kisi.update({ magazaAdi: null }, { transaction: t });
+    });
+    await kaydet(req, "magaza-kapat", magazaAdi + " (" + kisi.kullaniciAdi + "): " + neden);
+    if (kisi.eposta) {
+      eposta.gonder(kisi.eposta, "Mağazan kapatıldı",
+        "Merhaba " + kisi.kullaniciAdi + ",\n\n\"" + magazaAdi + "\" mağazan yönetici tarafından kapatıldı:\n" + neden +
+        "\n\nÜrünlerin yayından kaldırıldı. Tekrar mağaza başvurusu yapabilirsin.\n\nİlmek");
+    }
+    req.session.mesaj = { tur: "basari", metin: magazaAdi + " kapatıldı, " + kalkan + " ürün yayından kalktı." };
+    res.redirect("/admin/kullanicilar");
   } catch (hata) {
     next(hata);
   }

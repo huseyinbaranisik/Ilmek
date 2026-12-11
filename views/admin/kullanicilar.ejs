@@ -1,17 +1,101 @@
 <%- include('../partials/ust', { sayfaBaslik: 'Kullanıcılar · Admin' }) %>
 <%- include('../partials/admin-menu') %>
 
+<!-- Yeni hesap. Her formda gizli _csrf alanı var: csurf onsuz gelen POST isteğini 403 ile reddeder. -->
+<details class="kutu mb-4 kullanici-ekle" <%= hata ? 'open' : '' %>>
+  <summary class="fw-semibold"><i class="bi bi-person-plus turuncu"></i> Kullanıcı ekle</summary>
+  <% if (hata) { %><div class="bilgi hata mt-3"><i class="bi bi-exclamation-circle"></i> <span><%= hata %></span></div><% } %>
+  <form action="/admin/kullanicilar" method="post" class="mt-3">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <label class="kucuk soluk" for="yeni-ad">Kullanıcı adı</label>
+        <input id="yeni-ad" name="kullaniciAdi" class="giris-kutu w-100" required pattern="[a-zA-Z0-9_]{3,20}" maxlength="20"
+               value="<%= form.kullaniciAdi || '' %>" placeholder="harf, rakam, _" autocomplete="off">
+      </div>
+      <div class="col-md-4">
+        <label class="kucuk soluk" for="yeni-sifre">Şifre</label>
+        <input id="yeni-sifre" name="sifre" type="password" class="giris-kutu w-100" required minlength="6" autocomplete="new-password" placeholder="en az 6 karakter">
+      </div>
+      <div class="col-md-4">
+        <label class="kucuk soluk" for="yeni-eposta">E-posta (isteğe bağlı)</label>
+        <input id="yeni-eposta" name="eposta" type="email" class="giris-kutu w-100" maxlength="100" value="<%= form.eposta || '' %>">
+      </div>
+    </div>
+
+    <div class="kucuk soluk mt-3 mb-1">Hesap türü (yetki)</div>
+    <div class="tur-sec">
+      <% [['uye', 'person', 'Alışveriş yapar, mağaza açmak için başvurabilir'],
+          ['satici', 'shop', 'Mağazası açık başlar, ürün ekleyebilir'],
+          ['admin', 'shield-lock', 'Yönetim paneline girer']].forEach(([kod, ikon, aciklama]) => { %>
+        <label>
+          <input type="radio" name="tur" value="<%= kod %>" <%= form.tur === kod ? 'checked' : '' %>>
+          <span><i class="bi bi-<%= ikon %>"></i> <b><%= TURLER[kod] %></b><small><%= aciklama %></small></span>
+        </label>
+      <% }) %>
+    </div>
+
+    <!-- Sadece "Mağaza sahibi" seçilince görünür (stil.css, :has ile) -->
+    <div class="row g-2 mt-1 magaza-alanlari">
+      <div class="col-md-8">
+        <label class="kucuk soluk" for="yeni-magaza">Mağaza adı</label>
+        <input id="yeni-magaza" name="magazaAdi" class="giris-kutu w-100" maxlength="60" value="<%= form.magazaAdi || '' %>">
+      </div>
+      <div class="col-md-4">
+        <label class="kucuk soluk" for="yeni-sehir">Şehir</label>
+        <input id="yeni-sehir" name="sehir" class="giris-kutu w-100" maxlength="40" value="<%= form.sehir || '' %>">
+      </div>
+    </div>
+    <button class="btn-turuncu mt-3"><i class="bi bi-person-plus"></i> Hesabı aç</button>
+    <p class="soluk kucuk mt-2 mb-0">Şifre e-postayla gönderilmez; kişiye siz iletin, giriş yapınca Hesabım'dan değiştirebilir.</p>
+  </form>
+</details>
+
+<!-- Türe göre süzme -->
+<div class="iplik-cipleri">
+  <a href="/admin/kullanicilar" class="<%= !tur ? 'aktif' : '' %>">Hepsi (<%= toplam %>)</a>
+  <% Object.entries(TURLER).forEach(([kod, ad]) => { %>
+    <a href="/admin/kullanicilar?tur=<%= kod %>" class="<%= tur === kod ? 'aktif' : '' %>"><%= ad %> (<%= sayilar[kod] %>)</a>
+  <% }) %>
+</div>
+
 <div class="liste">
-  <% kullanicilar.forEach(k => { %>
-    <div class="satir">
+  <% kullanicilar.forEach(k => { const benim = kullanici && kullanici.id === k.id; %>
+    <div class="satir kullanici-satir">
       <div class="avatar kucuk-avatar"><%= k.kullaniciAdi[0].toUpperCase() %></div>
       <div class="flex-grow-1 min-w-0">
         <a href="/magaza/<%= k.kullaniciAdi %>" class="satir-baslik"><%= k.kullaniciAdi %></a>
         <% if (k.magazaAdi) { %><span class="soluk kucuk">· <%= k.magazaAdi %></span><% } %>
+        <% if (benim) { %><span class="soluk kucuk">(sen)</span><% } %>
         <div class="soluk kucuk">üyelik: <%= tarihYaz(k.createdAt) %> · <%= k.urunSayisi %> ürün · <%= k.siparisSayisi %> sipariş verdi</div>
       </div>
-      <span class="rozet <%= k.rol.ad === 'Admin' ? 'sari-rozet' : 'yesil-rozet' %>"><%= k.rol.ad %></span>
+      <span class="rozet <%= k.tur === 'admin' ? 'sari-rozet' : k.tur === 'satici' ? 'yesil-rozet' : 'durum-mavi' %>"><%= TURLER[k.tur] %></span>
+
+      <!-- Yetki düğmeleri. Admin kendi yetkisini değiştiremez. -->
+      <% if (!benim) { %>
+        <div class="yetki-dugmeleri">
+          <form action="/admin/kullanicilar/<%= k.id %>/rol" method="post"
+                onsubmit="return confirm(this.dataset.soru)"
+                data-soru="<%= k.tur === 'admin' ? k.kullaniciAdi + ' adminlikten alınsın mı?' : k.kullaniciAdi + ' admin yapılsın mı? Yönetim paneline girebilecek.' %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="rol" value="<%= k.tur === 'admin' ? 'uye' : 'admin' %>">
+            <button class="btn-cizgi kucuk-dugme"><%= k.tur === 'admin' ? 'Üye yap' : 'Admin yap' %></button>
+          </form>
+          <% if (k.magazaAdi) { %>
+            <!-- Mağazayı kapat: nedeni yazılır, ürünleri yayından kalkar -->
+            <details class="kapat-ac">
+              <summary class="btn-sil">Mağazayı kapat</summary>
+              <form action="/admin/kullanicilar/<%= k.id %>/magaza-kapat" method="post" class="kapat-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input name="neden" class="giris-kutu" required maxlength="300" placeholder="Neden? (kişiye e-postayla gider)">
+                <button class="btn-sil">Kapat</button>
+              </form>
+            </details>
+          <% } %>
+        </div>
+      <% } %>
     </div>
   <% }) %>
+  <% if (kullanicilar.length === 0) { %><p class="soluk">Bu türde kullanıcı yok.</p><% } %>
 </div>
 <%- include('../partials/alt') %>
