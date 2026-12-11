@@ -11,7 +11,7 @@ const Siparis = require("../models/siparis");
 const Mesaj = require("../models/mesaj");
 const Basvuru = require("../models/basvuru");
 const { Op } = require("sequelize");
-const { sonGorulme, onlineSayisi } = require("../helpers/canli");
+const { onlineSayisi } = require("../helpers/canli");
 
 // IP adresi saklanmaz, gizli bir anahtarla karıştırılıp özeti alınır (geri çevrilemez)
 const IZ_ANAHTARI = process.env.OTURUM_ANAHTARI || "ilmek-ziyaret-izi";
@@ -42,8 +42,8 @@ module.exports = async (req, res, next) => {
     }
     const sayac = await Sayac.findByPk("ziyaretci");
 
-    // 2) Online: bu ziyaretçiyi "şu an burada" olarak işaretle
-    sonGorulme[req.sessionID] = Date.now();
+    // 2) Online sayısı: işaretleme burada değil, sayfadaki nabız isteğinde (controller/user.js -> nabiz).
+    //    Böylece sadece sayfası açık gerçek tarayıcılar sayılır (helpers/canli.js).
 
     // 3) Bütün EJS sayfalarında kullanılabilecek değişkenler
     res.locals.kullanici = null;     // misafirse null kalır

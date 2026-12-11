@@ -1,4 +1,4 @@
-<img src="docs/hero.png" alt="İlmek: a hand-knitted marketplace. Left: the logo, the title, a short description and three facts, 160 products, 8 categories and 154 checks. Right: the real home page in its light theme, with the hero card, the announcement strip and the category cards." width="100%">
+<img src="docs/hero.png" alt="İlmek: a hand-knitted marketplace. Left: the logo, the title, a short description and three facts, 160 products, 8 categories and 159 checks. Right: the real home page in its light theme, with the hero card, the announcement strip and the category cards." width="100%">
 
 <p align="center">
   <a href="#demo">Demo</a> ·
@@ -77,7 +77,7 @@ The project follows the course's MVC layout:
 
 <p align="center"><img src="docs/test.png" alt="Fig. 4: real output of npm test: the last checks, gallery albums, admin upload and file deletion, all OK, and the line Bütün kontroller geçti." width="100%"></p>
 
-<p align="center"><sub><b>Fig. 4</b> · Real <code>npm test</code> output on a fresh database: 154 checks passed. The full log is in <a href="docs/kaynak/test.txt"><code>docs/kaynak/test.txt</code></a>.</sub></p>
+<p align="center"><sub><b>Fig. 4</b> · Real <code>npm test</code> output on a fresh database: 159 checks passed. The full log is in <a href="docs/kaynak/test.txt"><code>docs/kaynak/test.txt</code></a>.</sub></p>
 
 ## Course requirements
 
@@ -85,7 +85,7 @@ The project follows the course's MVC layout:
 |---|---|
 | Site map | `/site-haritasi` for people (a tree, branches open and close), `/sitemap.xml` for search engines (drawn as a table in the browser) |
 | Visitor counter | Footer and admin panel; each IP address counts once a day (logging out and in does not add to it) |
-| Online users | Footer and admin panel; anyone seen in the last 60 seconds |
+| Online users | Footer and admin panel; people with a page open in the last 60 seconds. A signed-in account counts once however many tabs or browsers |
 | Announcements | `/duyurular`, the strip on the home page, added from the admin panel |
 | Gallery | `/galeri`, 4 albums; admin uploads with an album and an optional knitter |
 | Admin panel and roles | `/admin`; guest, member, store owner and admin (`isAuth`, `isSatici`, `isAdmin`). Admins add users, make or unmake admins, approve store applications and can close a store |
@@ -197,7 +197,7 @@ Dersteki MVC yapısı: `models/` tablolar, `routes/` adresler, `controller/` her
 | Giriş kilidi ve online sayısı hafızada | Basit ve hızlı; sunucu yeniden başlayınca sıfırlanır, ders projesi için yeterli. |
 | Koyu tema CSS değişkenlerinden | Bütün renkler değişken; `[data-tema="koyu"]` onları değiştirir, sayfalara dokunmak gerekmedi. |
 
-Şekil 4: boş veritabanında gerçek `npm test` çıktısı, 154 kontrolün hepsi geçti.
+Şekil 4: boş veritabanında gerçek `npm test` çıktısı, 159 kontrolün hepsi geçti.
 
 ### Ders kriterleri
 
@@ -205,7 +205,7 @@ Dersteki MVC yapısı: `models/` tablolar, `routes/` adresler, `controller/` her
 |---|---|
 | Site haritası | `/site-haritasi` (ziyaretçiler için; dalları açılıp kapanan ağaç), `/sitemap.xml` (arama motorları için; tarayıcıda tablo olarak görünür) |
 | Ziyaretçi sayacı | Sayfanın altı ve admin paneli; her IP adresi günde bir kez sayılır (gir-çık yapmak artırmaz) |
-| Online kullanıcı sayısı | Sayfanın altı ve admin paneli; son 60 saniyede görülenler |
+| Online kullanıcı sayısı | Sayfanın altı ve admin paneli; son 60 saniyede sayfası açık olanlar. Giriş yapmış hesap kaç sekme ya da tarayıcıda açık olursa olsun 1 kişi |
 | Duyuru modülü | `/duyurular`, ana sayfadaki şerit, admin panelinden ekleme |
 | Galeri | `/galeri`, 4 albüm; admin albüm ve isteğe bağlı örgücü seçerek yükler |
 | Admin paneli ve roller | `/admin`; misafir, üye, mağaza sahibi ve admin (`isAuth`, `isSatici`, `isAdmin`). Admin kullanıcı ekler, admin yapar ya da adminliği alır, mağaza başvurularını onaylar, mağazayı kapatabilir |

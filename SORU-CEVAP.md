@@ -107,10 +107,16 @@ Sunucu kapanıp açılınca sıfırlanmasın diye. `sayac` tablosunda `ziyaretci
 ## 3. Online Kullanıcı Sayısı
 
 **Online sayısını nasıl hesaplıyorsun?**
-`helpers/canli.js`. Hafızada bir nesne var: `sonGorulme = { oturumId: zaman }`. Her istekte `middleware/locals.js` o ziyaretçinin zamanını güncelliyor. **Son 60 saniyede** görülenler çevrimiçi sayılıyor, eskiler siliniyor.
+`helpers/canli.js`. Hafızada bir nesne var: `sonGorulme = { kisi: zaman }`. Sayfa açılınca ve açık kaldıkça tarayıcı `/api/nabiz` adresine haber veriyor, o kişinin zamanı güncelleniyor. **Son 60 saniyede** haber veren kişiler çevrimiçi sayılıyor, eskiler siliniyor.
+
+**"Kişi" ne demek, oturum numarası değil mi?**
+Hayır, ve bu önemli. Anahtar giriş yapmış üye için `"uye-5"` (hesap numarası), misafir için `"misafir-<oturum numarası>"`. İlk sürümde oturum numarası kullanıyorduk ve sayı fazla çıkıyordu: 2 hesapla girince 6 kişi görünüyordu. Nedenleri:
+- Girişte oturum numarası yenileniyor (oturum sabitleme saldırısına karşı `session.regenerate`), çıkışta oturum siliniyor. Eski numara 60 saniye daha listede kalıyor, aynı kişi 2-3 kez sayılıyordu. Şimdi girişte misafir hali, çıkışta hesap listeden siliniyor (`ayril()`).
+- Her istek sayılıyordu; çerez göndermeyen programlar (botlar, önizleme araçları) her istekte yeni bir "kişi" oluyordu. Şimdi sadece nabız sayılıyor: nabız CSRF anahtarıyla gönderilen bir `fetch`, yani sadece sayfası açık, JavaScript çalıştıran gerçek bir tarayıcı gönderebilir.
+- Aynı hesap iki sekmede ya da iki tarayıcıda açıksa da 1 kişi.
 
 **Kullanıcı sayfada hiçbir şeye tıklamadan duruyorsa?**
-`public/js/site.js` 15 saniyede bir `/api/nabiz` adresine istek atıyor ("nabız"). Sayfa açık kaldığı sürece kişi çevrimiçi görünür, sekme kapanınca 60 saniye sonra düşer. Cevapta gelen sayıyla footer'daki rakam güncelleniyor.
+`public/js/site.js` sayfa açılınca hemen ve sonra 15 saniyede bir `/api/nabiz` adresine istek atıyor ("nabız"). Sayfa açık kaldığı sürece kişi çevrimiçi görünür, sekme kapanınca 60 saniye sonra düşer. Cevapta gelen sayıyla footer'daki rakam güncelleniyor.
 
 **Neden veritabanında değil de hafızada?**
 Saniyeler içinde değişen anlık bir bilgi, kalıcı olması gerekmiyor.
@@ -338,7 +344,7 @@ Bootstrap 5 + kendi `public/css/stil.css` dosyam. Bootstrap'ten navbar (telefond
 ## Test
 
 **Projeyi nasıl test ettin?**
-`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (154 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
+`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (159 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
 
 ---
 

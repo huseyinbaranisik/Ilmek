@@ -1,5 +1,10 @@
 > npm test   (11.12.2026, boş veritabanı)
 
+OK   nabız göndermeyen istekler (bot, çerezsiz) çevrimiçi sayılmaz 1 -> 1
+OK   giriş yapınca aynı kişi iki kez sayılmaz (misafir hali silinir) 1 -> 1
+OK   aynı hesap iki tarayıcıda 1 kişi 1 -> 1
+OK   aynı hesabın diğer tarayıcısı nabızla tekrar sayılır 
+OK   başka hesap girince 1 artar 1 -> 2
 OK   misafir hesap sayfasına giremez -> girişe /auth/giris?url=%2Fhesap%2Furunlerim
 OK   yanlış CSRF -> 403 
 OK   CSRF yok -> 403 
@@ -54,16 +59,16 @@ OK   süresi geçmiş kart reddedildi
 OK   stoktan fazla adet reddedildi 
 OK   boş sepet reddedildi 
 OK   misafir adres yazmadan ödeyemez 
-OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1797021452189
+OK   misafir ödemesi -> sipariş sayfası /siparis/IL-1797022134515
 OK   teşekkür sayfası, toplam veritabanı fiyatıyla (2x220 + 240 = 680) 
 OK   kartın sadece son 4 hanesi görünüyor 
 OK   başkası sipariş sayfasını göremez (404) 
 OK   sorgulama: yanlış e-posta reddedildi 
 OK   sorgulama: numara + e-posta doğru -> sipariş 
 OK   üye ilk alışverişte adres formunu görüyor 
-OK   üye ödemesi /siparis/IL-1797021452306
+OK   üye ödemesi /siparis/IL-1797022134604
 OK   ikinci alışverişte adres sorulmuyor (hesapta kayıtlı) 
-OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1797021452342
+OK   üye sadece kart bilgisiyle ödeyebiliyor /siparis/IL-1797022134629
 OK   siparişlerimde "Hazırlanıyor" 
 OK   teslim almadan yorum yazılamaz 
 OK   favoriye ekle (JSON) 
@@ -92,7 +97,7 @@ OK   galeri: Instagram gibi noktalar, ortada dolan çubuk (her fotoğrafta 1)
 OK   galeri: örgücünün mağazasına bağlantı 
 OK   galeri: albüm süzgeci (sadece İplikler) {"İplikler":7}
 OK   galeri: olmayan albüm -> hepsi 
-OK   galeri: admin resmi albüme ekledi /img/yuklenen/1797021453394-771691.png
+OK   galeri: admin resmi albüme ekledi /img/yuklenen/1797022135471-926811.png
 OK   galeri: yüklenen dosya klasörden açılıyor 
 OK   galeri: albüm seçilmeden eklenmez 
 OK   galeri: silinince dosya da silindi (404) 

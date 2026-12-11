@@ -11,7 +11,7 @@ const Siparis = require("../models/siparis");
 const Duyuru = require("../models/duyuru");
 const Soru = require("../models/soru");
 const Galeri = require("../models/galeri");
-const { onlineSayisi } = require("../helpers/canli");
+const { onlineSayisi, buradayim } = require("../helpers/canli");
 const { yazi, tamSayi } = require("../helpers/girdi");
 const { haritaGruplari, xmlTarih } = require("../helpers/harita");
 
@@ -410,5 +410,6 @@ exports.sitemapXml = async (req, res, next) => {
 // ---------- Nabız: public/js/site.js 15 saniyede bir çağırır ----------
 // Ziyaretçi sayfada durduğu sürece "çevrimiçi" sayılsın diye. Cevapta güncel online sayısı döner.
 exports.nabiz = (req, res) => {
+  buradayim(req);   // giriş yaptıysa hesabıyla, yoksa misafir olarak "şu an burada"
   res.json({ online: onlineSayisi() });
 };

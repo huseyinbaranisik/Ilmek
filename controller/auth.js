@@ -3,6 +3,7 @@
 //  Şifreler bcrypt ile hash'lenir: bcrypt.hash() kaydederken, bcrypt.compare() girişte.
 // ============================================================
 const bcrypt = require("bcrypt");
+const { ayril, buradayim } = require("../helpers/canli");   // online sayısı
 const crypto = require("crypto");          // Node'un kendi modülü: rastgele kod ve SHA-256
 const Kullanici = require("../models/kullanici");
 const Rol = require("../models/rol");
@@ -46,6 +47,7 @@ function oturumuYenile(req) {
 
 // Giriş başarılı olunca oturuma kullanıcı bilgisini yazar
 async function oturumAc(req, kullanici) {
+  ayril(req);                // misafir halini online listesinden çıkar (yoksa aynı kişi 2 sayılır)
   await oturumuYenile(req);
   req.session.isAuth = 1;
   req.session.kullanici = {
@@ -54,6 +56,7 @@ async function oturumAc(req, kullanici) {
     admin: kullanici.rol.ad === "Admin",
     surum: kullanici.oturumSurumu,   // şifre değişince eski oturumları kapatmak için (middleware/locals.js)
   };
+  buradayim(req);            // artık hesabıyla çevrimiçi
 }
 
 // Sadece site içi adreslere geri dön (başka siteye yönlendirmeyi engeller).
@@ -137,6 +140,7 @@ exports.postKayit = async (req, res, next) => {
 
 // Çıkış: oturumu tamamen sil (çerezdeki eski kimlik bir daha işe yaramaz)
 exports.cikis = (req, res, next) => {
+  ayril(req);   // hesabını online listesinden çıkar; ana sayfa açılınca misafir olarak sayılır
   req.session.destroy((hata) => {
     if (hata) return next(hata);
     res.redirect("/");

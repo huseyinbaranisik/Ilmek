@@ -29,6 +29,29 @@ const urunId = async (c, slug) => (await c.istek('/urun/' + slug)).metin.match(/
 // 1x1 piksellik PNG resim (ürün resmi yükleme testi için)
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
+
+// ---------- Çevrimiçi sayısı: oturum değil kişi sayılır ----------
+// En başta: sonraki testlerin girişleri 60 saniye sonra listeden düşüp sayıyı değiştirmesin
+const nabizAt = async (c) => (await c.json('/api/nabiz', await c.token())).online;
+const misafir = istemci();
+const o0 = await nabizAt(misafir);                     // misafir sayfayı açtı
+await istemci().istek('/'); await istemci().istek('/urunler');
+const o1 = await nabizAt(misafir);
+sonuc('nabız göndermeyen istekler (bot, çerezsiz) çevrimiçi sayılmaz', o1 === o0, o0 + ' -> ' + o1);
+await misafir.giris('elif', '123456');
+const o2 = await nabizAt(misafir);
+sonuc('giriş yapınca aynı kişi iki kez sayılmaz (misafir hali silinir)', o2 === o0, o0 + ' -> ' + o2);
+const ikinciTarayici = istemci(); await ikinciTarayici.giris('elif', '123456');
+const o3 = await nabizAt(ikinciTarayici);
+sonuc('aynı hesap iki tarayıcıda 1 kişi', o3 === o2, o2 + ' -> ' + o3);
+await misafir.form('/auth/cikis', {}, await misafir.token());
+// Çıkış hesabı listeden siler; aynı hesap başka tarayıcıda açıksa bir sonraki nabızda (15 sn) geri gelir
+sonuc('aynı hesabın diğer tarayıcısı nabızla tekrar sayılır', await nabizAt(ikinciTarayici) === o3);
+const digerHesap = istemci(); await digerHesap.giris('mehmet', '123456');
+const o4 = await nabizAt(digerHesap);
+sonuc('başka hesap girince 1 artar', o4 === o3 + 1, o3 + ' -> ' + o4);
+
+
 // ================= MİSAFİR =================
 const m = istemci();
 let tk = await m.token();
