@@ -61,6 +61,13 @@ app.use(helmet({
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
+// ---------- Adreste %00 ----------
+// Görünmeyen \0 karakteri içeren adres gerçek bir sayfa olamaz, SQLite sorgusunda da hata verir: 404'e gönder
+app.use((req, res, next) => {
+  if (/%00/i.test(req.url)) req.url = "/sayfa-yok";
+  next();
+});
+
 // ---------- Statik dosyalar (css, js, resimler) ----------
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/vendor/bootstrap", express.static(path.join(__dirname, "node_modules/bootstrap/dist")));
@@ -69,10 +76,11 @@ app.use("/vendor/inter", express.static(path.join(__dirname, "node_modules/@font
 app.use("/vendor/fraunces", express.static(path.join(__dirname, "node_modules/@fontsource-variable/fraunces")));
 
 // ---------- Middleware ----------
+app.use(configSession);                             // oturum (session)
+app.use(locals);                                    // sayaçlar ve ortak değişkenler (form okunamazsa hata sayfası da bunları kullanır)
 app.use(bodyParser.urlencoded({ extended: true })); // form verileri
 app.use(bodyParser.json());                         // fetch ile gönderilen JSON (favori, nabız)
-app.use(configSession);                             // oturum (session)
-app.use(locals);                                    // sayaçlar ve ortak değişkenler
+app.use((req, res, next) => { req.body = req.body || {}; next(); });   // form dışı gönderimde body boş kalmasın
 app.use(csurf());                                   // her POST isteğinde CSRF anahtarını kontrol et
 app.use(csrfToken);                                 // anahtarı sayfalara gönder
 
@@ -161,6 +169,13 @@ app.use((hata, req, res, next) => {
   }
   if (hata.type === "entity.too.large") { // body-parser: gönderilen form çok büyük
     return res.status(413).render("hata", { baslik: "Gönderilen metin çok uzun", aciklama: "Formdaki yazıyı kısaltıp tekrar deneyin." });
+  }
+  if (hata.name === "SequelizeUniqueConstraintError") {   // aynı form aynı anda iki kez gönderildi, ilki kaydedildi
+    return res.status(409).render("hata", { baslik: "Bu kayıt zaten var", aciklama: "Aynı form iki kez gönderilmiş olabilir. Önceki sayfaya dönüp kontrol edin." });
+  }
+  // Bozuk istek (kırık adres, bozuk JSON, beklenmeyen dosya alanı): hata bizde değil istekte, 500 yerine 400
+  if (hata.name === "MulterError" || (hata.status >= 400 && hata.status < 500)) {
+    return res.status(hata.status || 400).render("hata", { baslik: "İstek okunamadı", aciklama: "Adres ya da gönderilen form bozuk görünüyor. Sayfayı yenileyip tekrar deneyin." });
   }
   console.log("Hata:", hata);
   res.status(500).render("hata", { baslik: "Bir hata oluştu", aciklama: "İşlem sırasında beklenmeyen bir hata oldu." });

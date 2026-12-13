@@ -528,5 +528,68 @@ sonuc('mağaza kapandı: ürünleri yayından kalktı', r.durum === 302 && !ayse
 sonuc('işlem kaydına yetki işlemleri yazıldı', (await yk.istek('/admin/kayitlar?islem=kullanici-ekle')).metin.includes('magazaci (Mağaza sahibi)') &&
   (await yk.istek('/admin/kayitlar?islem=yetki-degis')).metin.includes('yeniuye admin yapıldı'));
 
+
+// ================= SUNUM ÖNCESİ TESTTE BULUNANLAR =================
+// (mağazası kapatılan ayse'nin hâlâ bekleyen siparişleri var)
+const ay = istemci(); await ay.giris('ayse', '123456');
+sonuc('mağazası kapanan satıcı gelen siparişlerine ulaşır', (await ay.istek('/')).metin.includes('href="/hesap/gelen-siparisler"') && !(await ay.istek('/')).metin.includes('href="/hesap/urunlerim"'));
+const bekleyenSayfa = (await yk.istek('/admin/urunler')).metin;
+const kapaliUrun = bekleyenSayfa.match(/href="\/urun\/cizgili-yun-atki"[\s\S]*?\/admin\/urunler\/(\d+)\/onayla/)[1];
+await yk.form('/admin/urunler/' + kapaliUrun + '/onayla', {}, ktk);
+sonuc('mağazası kapalı satıcının ürünü yayınlanamaz', (await istemci().istek('/urun/cizgili-yun-atki')).durum === 404);
+
+// Aynı anda ödeyen iki kişi farklı sipariş numarası almalı
+const alicilar = [istemci(), istemci(), istemci(), istemci()];
+const anahtarlar = [];
+for (const x of alicilar) anahtarlar.push(await x.token('/odeme'));
+const numaralar = (await Promise.all(alicilar.map((x, i) => x.form('/odeme', { sepet: sepetYaz([{ id: corapId, adet: 1 }]), ...adresBilgisi, ...kart }, anahtarlar[i])))).map(x => x.yer);
+sonuc('aynı anda ödeyenler farklı sipariş numarası alır', numaralar.every(x => x.startsWith('/siparis/IL-')) && new Set(numaralar).size === 4, numaralar.join(' '));
+
+// deniz'in başvurusu onaylanınca gerçekten satıcı olur (sunumdaki örnek)
+const dn = istemci(); await dn.giris('deniz', '123456');
+sonuc('deniz onaydan önce ürün ekleyemez', (await dn.istek('/hesap/urun/yeni')).yer === '/hesap/magaza-basvuru');
+bsayfa = (await yk.istek('/admin/basvurular')).metin;
+await yk.form('/admin/basvurular/' + basvuruIdBul('Deniz&#39;in Yumakları') + '/onayla', {}, ktk);
+sonuc('deniz onaydan sonra ürün ekleyebilir', (await dn.istek('/hesap/urun/yeni')).durum === 200);
+const dtk = await dn.token('/hesap/urun/yeni');
+const urunFormu = (ad, dosya) => {
+  const v = new FormData();
+  v.append('baslik', ad); v.append('fiyat', '100'); v.append('stok', '1'); v.append('kategoriId', kategoriId); v.append('iplik', 'Yün'); v.append('hazirlikGunu', '2');
+  if (dosya) v.append('resim', dosya, 'x.png');
+  return v;
+};
+await dn.istek('/hesap/urun/yeni?_csrf=' + encodeURIComponent(dtk), { method: 'POST', body: urunFormu('%100 Yün 150₺', new Blob([PNG], { type: 'image/png' })) });
+sayfa = (await dn.istek('/hesap/urunlerim')).metin;
+sonuc('slug: % ve ₺ Türkçe yazılır', sayfa.includes('href="/urun/yuzde-100-yun-150-tl"'));
+const dUrunId = sayfa.match(/\/hesap\/urun\/(\d+)\/duzenle/)[1];
+r = await dn.istek('/hesap/urun/' + dUrunId + '/duzenle?_csrf=' + encodeURIComponent(dtk), { method: 'POST', body: urunFormu('Değişti', new Blob(['resim degil'], { type: 'image/png' })) });
+sonuc('düzenlerken sahte resim kabul edilmez', (await dn.istek(r.yer)).metin.includes('geçerli bir resim değil') && !(await dn.istek('/hesap/urunlerim')).metin.includes('Değişti'));
+await dn.form('/hesap/bilgilerim', { adSoyad: 'Deniz Aydın', telefon: '05334567890', eposta: 'deniz@ornek.com', adres: 'x', magazaAdi: 'Deniz' }, dtk);
+sonuc('hesap bilgilerine eksik adres yazılamaz', (await dn.istek('/hesap/bilgilerim')).metin.includes('en az 10 karakter'));
+
+// Boşlukla biten şifre, aynı kategori adı (küçük harfle), uydurma hesap türü
+await yk.form('/admin/kullanicilar', { kullaniciAdi: 'bosluklu', sifre: 'sifre12 ', tur: 'constructor' }, ktk);
+sonuc('boşlukla biten şifreyle giriş yapılır', (await istemci().giris('bosluklu', 'sifre12 ')).durum === 302);
+sonuc('uydurma hesap türü "Üye" sayılır', (await yk.istek('/admin/kayitlar')).metin.includes('bosluklu (Üye)'));
+r = await yk.form('/admin/kategoriler', { ad: 'amigurumi' }, ktk);
+sonuc('aynı kategori küçük harfle eklenemez', (await yk.istek(r.yer)).metin.includes('zaten var'));
+
+// Arama: Türkçe harflerde büyük/küçük fark etmez
+const aramaSayisi = async (q) => kartlar((await m.istek('/?q=' + encodeURIComponent(q))).metin).length;
+const corapSayisi = [];
+for (const q of ['Çorap', 'çorap', 'ÇORAP', 'corap']) corapSayisi.push(await aramaSayisi(q));
+sonuc('arama: Çorap = çorap = ÇORAP = corap', corapSayisi[0] > 5 && new Set(corapSayisi).size === 1, corapSayisi.join(','));
+sonuc('arama: % bütün ürünleri getirmez, üyeler mağaza gibi çıkmaz', await aramaSayisi('%') < 20 && !(await m.istek('/?q=defne')).metin.includes('/magaza/defne'));
+sonuc('çok büyük fiyat filtresi 500 vermez', (await m.istek('/urunler?min=' + '9'.repeat(310))).durum === 200);
+
+// Bozuk istekler 500 vermez, hata sayfasında dosya yolu görünmez
+const tk5 = await yk.token();
+const bozuklar = [
+  [await yk.istek('/siparis/%00'), 404], [await yk.istek('/urun/%E0%A4%A'), 400],
+  [await yk.form('/admin/duyurular', { baslik: 'uzun', icerik: 'x'.repeat(200000) }, tk5), 413],
+  [await yk.istek('/api/nabiz', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': tk5 }, body: '{bozuk' }), 400],
+];
+sonuc('bozuk istekler anlaşılır hata sayfası verir', bozuklar.every(([x, d]) => x.durum === d && !x.metin.includes('node_modules') && x.metin.includes('İlmek')), bozuklar.map(([x]) => x.durum).join(','));
+
 console.log(hataSayisi ? '\n' + hataSayisi + ' kontrol başarısız' : '\nBütün kontroller geçti');
 process.exitCode = hataSayisi ? 1 : 0;

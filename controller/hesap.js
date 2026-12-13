@@ -135,6 +135,7 @@ exports.urunKaydet = async (req, res, next) => {
     else if (!(fiyat >= 1 && fiyat <= 1000000)) hata = "Fiyat 1 ile 1.000.000 ₺ arasında, kuruşsuz bir tam sayı olmalı.";
     else if (!(stok >= 0 && stok <= 9999)) hata = "Stok 0 ile 9999 arasında bir tam sayı olmalı.";
     else if (!urun && !req.file) hata = "Yeni ürün için bir resim seçmelisiniz (jpg, png, webp, gif, en fazla 5 MB).";
+    else if (req.resimHatali) hata = "Seçtiğiniz dosya geçerli bir resim değil (jpg, png, webp, gif).";   // düzenlerken
     if (hata) {
       yukleneniSil(req);
       req.session.mesaj = { tur: "hata", metin: hata };
@@ -352,7 +353,7 @@ exports.mesajGonder = async (req, res, next) => {
       req.session.mesaj = { tur: "hata", metin: "Misafir siparişlerinde mesajlaşma yok, alıcıya telefonla ulaşabilirsin." };
       return res.redirect("/hesap/siparis/" + siparis.id + "/mesajlar");
     }
-    const metin = yazi(req.body.metin);
+    const metin = yazi(req.body.metin).replace(/\r\n/g, "\n");   // tarayıcı satır sonunu 2 karakter gönderir, 1 sayalım
     if (metin.length < 1 || metin.length > 1000) {
       req.session.mesaj = { tur: "hata", metin: "Mesaj 1-1000 karakter olmalı." };
     } else {
@@ -469,12 +470,23 @@ exports.bilgilerimKaydet = async (req, res, next) => {
       req.session.mesaj = { tur: "hata", metin: "Geçerli bir e-posta adresi yazın (ornek@site.com)." };
       return res.redirect("/hesap/bilgilerim");
     }
+    // Boş bırakılabilir ama yazılmışsa ödeme sayfasındaki kurallar geçerli: ödemede bir daha kontrol edilmiyor
+    const adSoyad = yazi(req.body.adSoyad).slice(0, 80);
+    const adres = yazi(req.body.adres).slice(0, 500);
+    if ((adSoyad != "" && adSoyad.length < 3) || (adres != "" && adres.length < 10)) {
+      req.session.mesaj = { tur: "hata", metin: adSoyad != "" && adSoyad.length < 3 ? "Ad soyad en az 3 karakter olmalı." : "Teslimat adresini açık yazın (en az 10 karakter)." };
+      return res.redirect("/hesap/bilgilerim");
+    }
     // Mağaza adı: mağazası yoksa bu formdan yazılamaz (başvuru gerekir).
     // Mağazası varsa değiştirebilir ama boş bırakamaz ve başkasının adını alamaz.
     let magazaAdi = ben.magazaAdi;
     if (ben.magazaAdi) {
       const yeniAd = yazi(req.body.magazaAdi).slice(0, 60);
-      if (yeniAd.length >= 3 && yeniAd !== ben.magazaAdi) {
+      if (yeniAd.length < 3) {
+        req.session.mesaj = { tur: "hata", metin: "Mağaza adı en az 3 karakter olmalı." };
+        return res.redirect("/hesap/bilgilerim");
+      }
+      if (yeniAd !== ben.magazaAdi) {
         if (await magazaAdiAlinmis(yeniAd, ben.id)) {
           req.session.mesaj = { tur: "hata", metin: "Bu mağaza adı başka bir üyede var." };
           return res.redirect("/hesap/bilgilerim");
@@ -483,10 +495,10 @@ exports.bilgilerimKaydet = async (req, res, next) => {
       }
     }
     await ben.update({
-      adSoyad: yazi(req.body.adSoyad).slice(0, 80),
+      adSoyad: adSoyad,
       telefon: telefon,
       eposta: eposta,
-      adres: yazi(req.body.adres).slice(0, 500),
+      adres: adres,
       magazaAdi: magazaAdi,
       // Şehir ve hakkında mağaza sayfasında görünür; mağazası olmayanın formunda bu alanlar yok
       sehir: ben.magazaAdi ? yazi(req.body.sehir).slice(0, 40) : ben.sehir,

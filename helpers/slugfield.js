@@ -14,7 +14,10 @@ const options = {
 
 function slugField(str) {
   // slugify "&" işaretini İngilizce "and" yapar. Türkçe "ve" olsun: "Bere & Şapka" -> "bere-ve-sapka"
-  return slugify(str.replace(/&/g, " ve "), options) || "icerik";
+  // "%" ve "₺" de İngilizceye çevriliyor: "%100 Yün" -> "yuzde-100-yun", "150₺" -> "150-tl"
+  const metin = str.replace(/&/g, " ve ").replace(/%/g, " yüzde ").replace(/₺/g, " tl ");
+  // En fazla 100 karakter: çok uzun slug'ı adres kontrolü (controller/user.js -> slugMu) kabul etmez
+  return slugify(metin, options).slice(0, 100).replace(/-+$/, "") || "icerik";
 }
 
 // Aynı slug veritabanında varsa sonuna -2, -3 ... ekler ("kor", "kor-2")

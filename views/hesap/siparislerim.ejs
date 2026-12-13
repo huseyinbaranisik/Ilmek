@@ -10,10 +10,11 @@
 <div class="d-grid gap-3">
   <% siparisler.forEach(s => { %>
     <div class="siparis-kart">
-      <a href="/urun/<%= s.urun.slug %>"><img src="<%= s.urun.resim %>" alt="" class="mini-resim buyuk"></a>
+      <!-- Satıştan kalkmış ürünün sayfası yok (404), o yüzden bağlantı verilmez -->
+      <% if (s.urun.onayli) { %><a href="/urun/<%= s.urun.slug %>"><img src="<%= s.urun.resim %>" alt="" class="mini-resim buyuk"></a><% } else { %><img src="<%= s.urun.resim %>" alt="" class="mini-resim buyuk"><% } %>
       <div class="flex-grow-1 min-w-0">
         <div class="d-flex align-items-center gap-2 flex-wrap">
-          <a href="/urun/<%= s.urun.slug %>" class="fw-semibold"><%= s.urun.baslik %></a>
+          <% if (s.urun.onayli) { %><a href="/urun/<%= s.urun.slug %>" class="fw-semibold"><%= s.urun.baslik %></a><% } else { %><span class="fw-semibold"><%= s.urun.baslik %></span> <span class="soluk kucuk">(şu an satışta değil)</span><% } %>
           <%- include('../partials/durum', { d: s.durum }) %>
         </div>
         <div class="soluk kucuk">
@@ -29,7 +30,7 @@
       <div class="d-flex flex-column gap-2 align-items-stretch">
         <!-- Örgücüyle bu sipariş hakkında yazış; okunmamış mesaj varsa sayısı -->
         <a href="/hesap/siparis/<%= s.id %>/mesajlar" class="btn-cizgi kucuk-btn"><i class="bi bi-chat-dots"></i> Mesaj<% if (okunmamislar[s.id]) { %> <span class="rozet kiremit-rozet"><%= okunmamislar[s.id] %></span><% } %></a>
-        <% if (s.durum == 'teslim') { %>
+        <% if (s.durum == 'teslim' && s.urun.onayli) { %>
           <a href="/urun/<%= s.urun.slug %>#yorumlar" class="btn-cizgi kucuk-btn"><i class="bi bi-star"></i> <%= yorumlananlar.includes(s.urunId) ? 'Yorumunu düzenle' : 'Yorum yaz' %></a>
         <% } %>
       </div>

@@ -86,7 +86,9 @@ exports.postGiris = async (req, res, next) => {
 
     // 2) Kullanıcı yoksa ya da şifre uyuşmuyorsa: denemeyi say
     const kullanici = await adlaBul(ad);
-    const dogru = await bcrypt.compare(yazi(req.body.sifre), kullanici ? kullanici.sifre : SAHTE_HASH);
+    // Şifre kırpılmaz: kaydederken de kırpılmıyor, boşlukla biten şifre de çalışmalı
+    const sifre = typeof req.body.sifre === "string" ? req.body.sifre : "";
+    const dogru = await bcrypt.compare(sifre, kullanici ? kullanici.sifre : SAHTE_HASH);
     if (!kullanici || !dogru) {
       const hak = sinir.hataliDeneme(req, ad);
       if (hak <= 0) {

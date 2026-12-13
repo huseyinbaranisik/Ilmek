@@ -63,8 +63,10 @@
                 <li><a class="dropdown-item" href="/hesap/bilgilerim"><i class="bi bi-person-vcard"></i> Hesap bilgilerim</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><h6 class="dropdown-header">Mağazam</h6></li>
-                <% if (saticiyim) { %>
+                <% if (saticiyim || satisVar) { %>
                   <li><a class="dropdown-item" href="/hesap/gelen-siparisler"><i class="bi bi-inbox"></i> Gelen siparişler <% if (yeniSiparis) { %><span class="rozet sari-rozet"><%= yeniSiparis %></span><% } %></a></li>
+                <% } %>
+                <% if (saticiyim) { %>
                   <li><a class="dropdown-item" href="/hesap/urunlerim"><i class="bi bi-grid"></i> Ürünlerim</a></li>
                   <li><a class="dropdown-item" href="/magaza/<%= kullanici.ad %>"><i class="bi bi-shop-window"></i> Mağaza sayfam</a></li>
                 <% } else { %>

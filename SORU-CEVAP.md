@@ -4,6 +4,23 @@ Her cevabın yanında kodun bulunduğu dosya ve fonksiyon yazıyor. Sunumdan ön
 
 ---
 
+## Sunum akışı
+
+Örnek verilerde her özellik için bekleyen bir iş var. Provadan sonra verileri başa almak için sunucuyu durdur, `ilmek.db` dosyasını sil, `npm start` ile yeniden başlat. Admin ve üyeyi aynı anda göstermek için birini normal, diğerini gizli pencerede aç. Üyelerin şifresi `123456`, admin `admin123`.
+
+1. **Yetki isteyen üye:** `deniz` ile gir, "Mağaza aç" sayfasında başvurusu onay bekliyor. `admin` ile **Mağaza başvuruları**nda "Deniz'in Yumakları"nı onayla. deniz sayfayı yenileyince menüsünde "Ürün ekle" çıkar.
+2. **Reddetme:** aynı sayfada "Kerem Toptan Tekstil"i nedenini yazıp reddet (makine örgüsü satmak istiyor). `kerem` ile girince nedeni görür.
+3. **Ürün onayı:** **Ürünler**de 4 ürün bekliyor. Birini onayla, mağazada göründüğünü göster. "Akrilik İplik Paketi" el örgüsü değil, onu reddet.
+4. **Kullanıcı ekleme ve yetki:** **Kullanıcılar**da "Kullanıcı ekle" ile hesap aç. `defne` için "Admin yap"a bas; tekrar girince panele girer. Bir mağazayı nedenini yazıp kapatabilirsin.
+5. **Bekleyen siparişler:** `ayse` ile gir, **Gelen siparişler**de 3 sipariş hazırlanıyor, 1 sipariş kargoda. Birini kargoya ver, kargodakini teslim et. Siparişi admin değil satıcı ilerletir; admin hepsini **Siparişler**de görür.
+6. **Mesaj:** ayse'nin menüsünde 2 okunmamış mesaj var (can ve deniz). Cevap yaz, alıcının hesabında göster.
+7. **Yorum:** `deniz` "Amigurumi Tavşan"ı teslim aldı ama yorum yazmadı. **Siparişlerim**den yorum yaz, ortalama puan değişir.
+8. **S.S.S.:** admin panelinde cevapsız 3 soru var. Birini cevapla, S.S.S. sayfasında görünür.
+9. **Misafir alışverişi:** girişsiz sepete ekle, `4242 4242 4242 4242` ile öde, "Sipariş sorgula"da numara ve e-postayla bul. Hazır örnek: `IL-1007` ve `selin@ornek.com`.
+10. **Kayıtlar:** en sonda **İşlem kaydı** yaptığın her şeyi, **Posta kutusu** giden (sahte) e-postaları gösterir. Posta kutusu sunucu kapanınca boşalır.
+
+---
+
 ## Genel
 
 **Proje ne?**
@@ -53,7 +70,7 @@ Her sayfada 24 ürün var (`controller/user.js` → `urunler`). Adresteki `?sayf
 Aynı kategorideki diğer ürünlerden rastgele 8 tane (`controller/user.js` → `urun`). Önce ürünün kendisi ve üstteki "... mağazasından" bölümünde gösterilen ürünlerin id'leri bir diziye konuyor, sonra `id: { [Op.notIn]: gosterilenler }` ile bunlar hariç tutuluyor, böylece aynı ürün sayfada iki kere çıkmıyor. `order: Sequelize.fn("RANDOM")` SQLite'ın `ORDER BY RANDOM()` komutu, sayfa her açıldığında farklı ürünler geliyor.
 
 **SQL injection'a karşı ne yaptın?**
-Sequelize kullanıyoruz: `Urun.findOne({ where: { slug: req.params.slug } })`. Sequelize değerleri SQL metnine eklemiyor, parametre olarak ayrı gönderiyor. Kullanıcının yazdığı şey SQL komutu olarak çalışamıyor.
+Sequelize kullanıyoruz: `Urun.findOne({ where: { slug: req.params.slug } })`. Sequelize değerleri SQL metnine olduğu gibi yapıştırmıyor: tırnak gibi özel karakterleri kaçırıyor (escape) ya da değeri ayrı parametre olarak gönderiyor. Kullanıcının yazdığı şey SQL komutu olarak çalışamıyor.
 
 **XSS'e karşı ne yaptın?**
 EJS'te `<%= %>` `<`, `>`, `"` gibi karakterleri otomatik kaçırıyor. Bir üye ürün adına ya da yoruma `<script>` yazarsa sayfada düz yazı olarak görünür, çalışmaz. `<%- %>` sadece kendi `include` dosyalarımız için kullanıldı. JavaScript'le eklenen bildirimlerde de `innerHTML` değil `textContent` kullanıldı.
@@ -284,7 +301,7 @@ Sepette sadece id var. `site.js` sunucuya `/api/sepet?idler=3,5` isteği atıyor
 2. Sunucu her ürünü veritabanından tekrar buluyor: hâlâ satışta mı, stok yetiyor mu, kendi ürünü mü. **Fiyat her zaman veritabanından alınıyor**; tarayıcıdan gelen sepette fiyat yok, birisi elle fiyat eklese bile dikkate alınmıyor.
 3. Teslimat bilgileri: **misafir** ad soyad, telefon, e-posta ve adresi formda yazıyor. **Üyenin** bu bilgileri hesabında kayıtlıysa formda hiç sorulmuyor, hesabından alınıyor. Üye ilk kez alışveriş yapıyorsa bir kere yazıyor ve bilgiler hesabına kaydediliyor (`ben.update(teslimat)`), bir dahakine sorulmuyor. "Hesap bilgilerim" sayfasından değiştirilebiliyor.
 4. Kart bilgileri herkesten her alışverişte isteniyor ve basitçe kontrol ediliyor: kart numarası 16 rakam (`/^\d{16}$/`), CVV 3 rakam, son kullanma tarihi AA/YY biçiminde ve geçmemiş olmalı. Hata varsa sayfa hatalarla birlikte tekrar gösteriliyor (kart numarası ve CVV geri doldurulmuyor).
-5. Her sepet ürünü için `siparis` tablosuna bir satır ekleniyor. Aynı alışverişin bütün satırlarının `siparisNo`'su aynı (`"IL-" + Date.now()`). Stok `decrement("stok", { by: adet })` ile hemen düşüyor.
+5. Her sepet ürünü için `siparis` tablosuna bir satır ekleniyor. Aynı alışverişin bütün satırlarının `siparisNo`'su aynı (`"IL-"` + zaman + rastgele 4 rakam). Rastgele kısım, aynı anda ödeyen iki kişi aynı numarayı alıp birbirinin siparişini görmesin diye. Stok aynı transaction içinde `UPDATE ... SET stok = stok - adet WHERE stok >= adet` ile düşüyor.
 6. Kullanıcı "Teşekkürler" sayfasına yönlendiriliyor, o sayfa `localStorage.removeItem('sepet')` ile sepeti boşaltıyor.
 
 **Kart bilgileri saklanıyor mu?**
@@ -315,7 +332,7 @@ Hayır, sadece ürünü satın alıp **teslim almış** üye (`controller/hesap.
 Ürünler sayfasındaki çipler `/urunler?iplik=Alpaka` adresine gidiyor. `controller/user.js` → `urunler` fonksiyonu değer listede varsa `where.iplik = "Alpaka"` ekliyor. Sıralama ve fiyat aralığıyla birlikte de çalışıyor (çiplerin adresine diğer seçimler de ekleniyor).
 
 **Arama?**
-Üst menüdeki kutu `/?q=kazak` adresine gidiyor. `Op.like` ile ürün adında, açıklamasında ve iplik türünde, ayrıca mağaza adında ve kullanıcı adında arıyor: `{ [Op.like]: "%kazak%" }`. "merinos" yazınca merinos iplikten örülmüş ürünler de çıkıyor.
+Üst menüdeki kutu `/?q=kazak` adresine gidiyor. Ürün adında, açıklamasında ve iplik türünde, ayrıca mağaza adında ve mağaza sahibinin kullanıcı adında arıyor. Karşılaştırma SQL'de `LIKE` ile değil JavaScript'te yapılıyor (`helpers/girdi.js` → `aramaMetni`): SQLite Türkçe harflerde büyük/küçük farkı gözettiği için "çorap" yazınca "Çorap" çıkmıyordu. Şimdi "Çorap", "ÇORAP" ve "corap" aynı sonucu veriyor. "merinos" yazınca merinos iplikten örülmüş ürünler de çıkıyor.
 
 ---
 
@@ -344,7 +361,7 @@ Bootstrap 5 + kendi `public/css/stil.css` dosyam. Bootstrap'ten navbar (telefond
 ## Test
 
 **Projeyi nasıl test ettin?**
-`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (159 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
+`test/test.mjs` dosyası Node'un kendi `fetch` fonksiyonuyla siteyi gerçek bir kullanıcı gibi geziyor: misafir, üye, satıcı ve admin olarak giriş yapıyor, ürün ekliyor, sepetle ödeme yapıyor, durumu ilerletiyor, yorum yazıyor ve sonuçları kontrol ediyor (174 kontrol). Örnekler: CSRF anahtarı olmadan gönderilen form 403 alıyor; ürün adındaki `<script>` sayfada çalışmadan düz yazı görünüyor; hatalı ya da süresi geçmiş kart reddediliyor; sepete elle "fiyat: 1" yazılsa bile toplam veritabanı fiyatıyla hesaplanıyor; sipariş sayfasında kartın sadece son 4 hanesi görünüyor; misafirin siparişini başkası göremiyor; üye ikinci alışverişte adres yazmıyor; teslim almadan yorum yazılamıyor; "hazırlanıyor"dan doğrudan "teslim"e geçilemiyor. Çalıştırmak için: `ilmek.db`'yi sil, `npm start`, başka terminalde `npm test`.
 
 ---
 

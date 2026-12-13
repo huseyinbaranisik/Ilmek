@@ -7,6 +7,7 @@
 //
 //  Ödeme sahte: kart bilgileri kontrol edilir ama kartın sadece son 4 hanesi kaydedilir.
 // ============================================================
+const crypto = require("crypto");
 const { Op, fn, col, where, literal } = require("sequelize");
 const db = require("../data/db");
 const Urun = require("../models/urun");
@@ -156,7 +157,7 @@ exports.odemeYap = async (req, res, next) => {
     const ay = parseInt(parcalar[0]);
     const yil = 2000 + parseInt(parcalar[1]);
     const bugun = new Date();
-    if (!(ay >= 1 && ay <= 12) || !(yil >= 2000)) {
+    if (!/^\d{1,2}\/\d{2}$/.test(sonKullanma) || !(ay >= 1 && ay <= 12)) {
       hatalar.push("Son kullanma tarihi AA/YY şeklinde olmalı (örnek: 08/28).");
     } else if (yil < bugun.getFullYear() || (yil == bugun.getFullYear() && ay < bugun.getMonth() + 1)) {
       hatalar.push("Kartın son kullanma tarihi geçmiş.");
@@ -176,7 +177,8 @@ exports.odemeYap = async (req, res, next) => {
 
     // 5) Siparişleri oluştur ve stoktan düş. Hepsi bir TRANSACTION içinde:
     //    biri olmazsa (ör. bu arada başkası son ürünü aldıysa) hiçbiri kaydedilmez, her şey geri alınır.
-    const siparisNo = "IL-" + Date.now();
+    // Zamanın sonuna rastgele 4 rakam: aynı anda ödeyen iki kişi aynı numarayı alıp birbirinin siparişini görmesin
+    const siparisNo = "IL-" + Date.now() + crypto.randomInt(1000, 10000);
     try {
       await db.transaction(async (t) => {
         for (const kalem of kalemler) {
@@ -250,7 +252,7 @@ exports.siparisDetay = async (req, res, next) => {
 // Sipariş numarası ve e-posta doğruysa siparişi gösterir (e-postada büyük/küçük harf önemsiz)
 exports.siparisSorgula = async (req, res, next) => {
   try {
-    const no = yazi(req.query.no);
+    const no = yazi(req.query.no).toUpperCase();   // "il-1007" de olur
     const eposta = yazi(req.query.eposta);
     let hata = null;
 

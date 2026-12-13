@@ -33,7 +33,7 @@
         <a href="/urun/<%= u.slug %>" class="satir-baslik"><%= u.baslik %></a>
         <div class="soluk kucuk"><%= u.kategori ? u.kategori.ad : '' %> · <%= tl(u.fiyat) %> · /urun/<%= u.slug %> · satıcı: <%= u.kullanici ? u.kullanici.kullaniciAdi : '-' %></div>
       </div>
-      <form action="/admin/urunler/<%= u.id %>/sil" method="post" onsubmit="return confirm('Bu ürün silinsin mi? Yorumları ve siparişleri de silinir.')">
+      <form action="/admin/urunler/<%= u.id %>/sil" method="post" onsubmit="return confirm('Bu ürün silinsin mi? Siparişi varsa silinmez, sadece satıştan kalkar.')">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn-sil">Sil</button>
       </form>

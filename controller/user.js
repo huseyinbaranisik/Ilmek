@@ -12,7 +12,7 @@ const Duyuru = require("../models/duyuru");
 const Soru = require("../models/soru");
 const Galeri = require("../models/galeri");
 const { onlineSayisi, buradayim } = require("../helpers/canli");
-const { yazi, tamSayi } = require("../helpers/girdi");
+const { yazi, tamSayi, aramaMetni } = require("../helpers/girdi");
 const { haritaGruplari, xmlTarih } = require("../helpers/harita");
 
 // Adresteki slug sadece küçük harf, rakam ve "-" olabilir (slugify böyle üretiyor).
@@ -35,18 +35,20 @@ exports.anaSayfa = async (req, res, next) => {
     // Arama kutusundan geldiyse (?q=kazak) arama sonuçlarını göster
     const q = yazi(req.query.q).slice(0, 100);
     if (q != "") {
-      const aranan = { [Op.like]: "%" + q + "%" };
-      // Ürün adında, açıklamasında ya da iplik türünde geçenler
-      const urunler = await Urun.findAll({
-        where: { onayli: true, [Op.or]: [{ baslik: aranan }, { aciklama: aranan }, { iplik: aranan }] },
+      // SQLite'ın LIKE'ı Türkçe harflerde büyük/küçük farkı gözetir ("çorap" yazınca "Çorap" çıkmaz).
+      // Bu yüzden karşılaştırmayı JavaScript'te aramaMetni() ile yapıyoruz (helpers/girdi.js).
+      const aranan = aramaMetni(q);
+      const geciyor = (...metinler) => metinler.some((m) => aramaMetni(m).includes(aranan));
+      const hepsi = await Urun.findAll({
+        where: { onayli: true },
         include: Kullanici,
         order: [["baslik", "ASC"]],
       });
-      // Mağaza adında ya da kullanıcı adında geçenler
-      const magazalar = await Kullanici.findAll({
-        where: { [Op.or]: [{ magazaAdi: aranan }, { kullaniciAdi: aranan }] },
-        limit: 8,
-      });
+      // Ürün adında, açıklamasında ya da iplik türünde geçenler
+      const urunler = hepsi.filter((u) => geciyor(u.baslik, u.aciklama, u.iplik));
+      // Mağaza adında ya da kullanıcı adında geçenler (mağazası olmayan üyeler çıkmaz)
+      const saticilar = await Kullanici.findAll({ where: { magazaAdi: { [Op.ne]: null } } });
+      const magazalar = saticilar.filter((k) => geciyor(k.magazaAdi, k.kullaniciAdi)).slice(0, 8);
       return res.render("arama", { q: q, urunler: urunler, magazalar: magazalar });
     }
 
@@ -63,7 +65,7 @@ exports.anaSayfa = async (req, res, next) => {
       order: [["ortPuan", "DESC"], ["yorumSayisi", "DESC"]],
       limit: 4,
     });
-    const sonYorumlar = await Yorum.findAll({ include: [Kullanici, Urun], order: [["updatedAt", "DESC"]], limit: 3 });
+    const sonYorumlar = await Yorum.findAll({ include: [Kullanici, { model: Urun, where: { onayli: true } }], order: [["updatedAt", "DESC"]], limit: 3 });
     const sonDuyuru = await Duyuru.findOne({ order: [["tarih", "DESC"]] });
 
     res.render("index", {

@@ -23,26 +23,37 @@ async function populate() {
   if (rolSayisi > 0) return; // veriler zaten var
   console.log("Veritabanı boş, örnek veriler ekleniyor...");
 
+  const gunOnce = (gun) => new Date(Date.now() - gun * 86400000);   // gunOnce(3) -> 3 gün önceki tarih
+
   // ---------- Roller ve kullanıcılar ----------
   await Rol.bulkCreate([{ ad: "Admin" }, { ad: "Üye" }]); // id: 1 = Admin, 2 = Üye
   const sifre = await bcrypt.hash("123456", 10);
-  await Kullanici.create({ kullaniciAdi: "admin", sifre: await bcrypt.hash("admin123", 10), rolId: 1 });
-  const ayse = await Kullanici.create({ kullaniciAdi: "ayse", sifre, rolId: 2, magazaAdi: "Ayşe'nin İlmekleri", sehir: "İzmir",
-    hakkinda: "30 yıldır şiş örüyorum. Kazaklar, hırkalar, bereler ve atkılar; hepsi doğal yünden, sipariş üzerine." });
-  const mehmet = await Kullanici.create({ kullaniciAdi: "mehmet", sifre, rolId: 2, magazaAdi: "Tığ Atölyesi", sehir: "Bolu",
-    hakkinda: "Tığla amigurumi oyuncaklar ve solmayan örgü çiçekler yapıyorum. Her biri tek tek elde örülür." });
-  const zeynep = await Kullanici.create({ kullaniciAdi: "zeynep", sifre, rolId: 2, magazaAdi: "Minik İlmek", sehir: "Eskişehir",
-    hakkinda: "Bebekler için yumuşacık örgüler: patikler, kazaklar, battaniyeler. Bebek dostu pamuk ve merinos iplik." });
-  const elif = await Kullanici.create({ kullaniciAdi: "elif", sifre, rolId: 2, magazaAdi: "Elif Örgü Evi", sehir: "İstanbul",
-    hakkinda: "Çoraplar, eldivenler, şallar ve tığ işi çantalar. Renkli ve neşeli örgüler seviyorum." });
-  const burak = await Kullanici.create({ kullaniciAdi: "burak", sifre, rolId: 2, magazaAdi: "Kuzey Örgü", sehir: "Erzurum",
-    hakkinda: "Erzurum kışına dayanıklı kalın örgüler: yelekler, boyunluklar, tozluklar. Örgüyü babaannemden öğrendim." });
-  const gul = await Kullanici.create({ kullaniciAdi: "gul", sifre, rolId: 2, magazaAdi: "Gül'ün Tığı", sehir: "Trabzon",
-    hakkinda: "Tığ işi her şey: dantel şallar, battaniyeler, sepetler, plaj çantaları. Ev için örgüler en sevdiğim." });
+  await Kullanici.create({ kullaniciAdi: "admin", sifre: await bcrypt.hash("admin123", 10), rolId: 1, createdAt: gunOnce(50) });
+  const ayse = await Kullanici.create({ kullaniciAdi: "ayse", sifre, rolId: 2, eposta: "ayse@ornek.com", magazaAdi: "Ayşe'nin İlmekleri", sehir: "İzmir",
+    hakkinda: "30 yıldır şiş örüyorum. Kazaklar, hırkalar, bereler ve atkılar; hepsi doğal yünden, sipariş üzerine.", createdAt: gunOnce(45) });
+  const mehmet = await Kullanici.create({ kullaniciAdi: "mehmet", sifre, rolId: 2, eposta: "mehmet@ornek.com", magazaAdi: "Tığ Atölyesi", sehir: "Bolu",
+    hakkinda: "Tığla amigurumi oyuncaklar ve solmayan örgü çiçekler yapıyorum. Her biri tek tek elde örülür.", createdAt: gunOnce(45) });
+  const zeynep = await Kullanici.create({ kullaniciAdi: "zeynep", sifre, rolId: 2, eposta: "zeynep@ornek.com", magazaAdi: "Minik İlmek", sehir: "Eskişehir",
+    hakkinda: "Bebekler için yumuşacık örgüler: patikler, kazaklar, battaniyeler. Bebek dostu pamuk ve merinos iplik.", createdAt: gunOnce(45) });
+  const elif = await Kullanici.create({ kullaniciAdi: "elif", sifre, rolId: 2, eposta: "elif@ornek.com", magazaAdi: "Elif Örgü Evi", sehir: "İstanbul",
+    hakkinda: "Çoraplar, eldivenler, şallar ve tığ işi çantalar. Renkli ve neşeli örgüler seviyorum.", createdAt: gunOnce(45) });
+  const burak = await Kullanici.create({ kullaniciAdi: "burak", sifre, rolId: 2, eposta: "burak@ornek.com", magazaAdi: "Kuzey Örgü", sehir: "Erzurum",
+    hakkinda: "Erzurum kışına dayanıklı kalın örgüler: yelekler, boyunluklar, tozluklar. Örgüyü babaannemden öğrendim.", createdAt: gunOnce(45) });
+  const gul = await Kullanici.create({ kullaniciAdi: "gul", sifre, rolId: 2, eposta: "gul@ornek.com", magazaAdi: "Gül'ün Tığı", sehir: "Trabzon",
+    hakkinda: "Tığ işi her şey: dantel şallar, battaniyeler, sepetler, plaj çantaları. Ev için örgüler en sevdiğim.", createdAt: gunOnce(45) });
   // can sadece alıcı. Teslimat bilgileri kayıtlı olduğu için ödemede adres sorulmaz.
   const can = await Kullanici.create({ kullaniciAdi: "can", sifre, rolId: 2, adSoyad: "Can Yılmaz", telefon: "05321234567",
     eposta: "can@ornek.com", adres: "Atatürk Mah. Çınar Sok. No:12 D:3, Çankaya / Ankara",
     createdAt: new Date(Date.now() - 40 * 86400000) });   // 40 gün önce üye olmuş
+
+  // Sunumda admin panelinden yetki verilecek üyeler (hepsi sadece alıcı):
+  // deniz ve kerem mağaza açmak istiyor (aşağıda başvuruları var), defne "Admin yap" için düz üye.
+  const deniz = await Kullanici.create({ kullaniciAdi: "deniz", sifre, rolId: 2, adSoyad: "Deniz Aydın", telefon: "05334567890",
+    eposta: "deniz@ornek.com", adres: "Moda Cad. No:18 D:5, Kadıköy / İstanbul", createdAt: gunOnce(25) });
+  const kerem = await Kullanici.create({ kullaniciAdi: "kerem", sifre, rolId: 2, adSoyad: "Kerem Şahin", telefon: "05367891234",
+    eposta: "kerem@ornek.com", adres: "Kükürtlü Mah. Lale Sok. No:7, Osmangazi / Bursa", createdAt: gunOnce(9) });
+  const defne = await Kullanici.create({ kullaniciAdi: "defne", sifre, rolId: 2, adSoyad: "Defne Arslan", telefon: "05423216547",
+    eposta: "defne@ornek.com", adres: "Lara Cad. No:60 D:2, Muratpaşa / Antalya", createdAt: gunOnce(16) });
 
   // Mağaza başvuruları: can önce reddedilmiş, sonra tekrar başvurmuş (admin panelinde onay bekliyor)
   await Basvuru.create({ kullaniciId: can.id, magazaAdi: "Can'ın Dükkanı", sehir: "Ankara", durum: "reddedildi",
@@ -51,7 +62,14 @@ async function populate() {
     createdAt: new Date(Date.now() - 6 * 86400000), updatedAt: new Date(Date.now() - 5 * 86400000) });
   await Basvuru.create({ kullaniciId: can.id, magazaAdi: "Can'ın Örgüleri", sehir: "Ankara",
     hakkinda: "Annemden öğrendim, 3 yıldır akşamları örüyorum. En çok bere ve boyunluk yapıyorum, yün ve merinos kullanıyorum.",
-    createdAt: new Date(Date.now() - 1 * 86400000) });
+    createdAt: gunOnce(1) });
+  // deniz: onaylanacak başvuru. kerem: el örgüsü olmadığı için nedeni yazılıp reddedilecek başvuru.
+  await Basvuru.create({ kullaniciId: deniz.id, magazaAdi: "Deniz'in Yumakları", sehir: "İstanbul",
+    hakkinda: "Sekiz yıldır tığla amigurumi ve bebek battaniyesi örüyorum, artık kendi mağazamda satmak istiyorum.",
+    createdAt: gunOnce(3) });
+  await Basvuru.create({ kullaniciId: kerem.id, magazaAdi: "Kerem Toptan Tekstil", sehir: "Bursa",
+    hakkinda: "Fabrikadan toptan aldığım makine örgüsü kazak ve atkıları burada satmak istiyorum.",
+    createdAt: gunOnce(2) });
 
   await Sayac.create({ ad: "ziyaretci", deger: 0 });
 
@@ -245,27 +263,41 @@ async function populate() {
       kategoriId: kategoriler[kategori].id, kullaniciId: satici.id,
     });
   }
-  // Onay bekleyen örnek ürün (admin panelinde görünür)
-  await Urun.create({ baslik: "Örgü Yastık Kılıfı", slug: "orgu-yastik-kilifi", aciklama: "40x40 cm, düğmeli, pirinç örgüsü desenli.", fiyat: 390, stok: 2,
-    iplik: "Pamuk", hazirlikGunu: 5, resim: "/img/urunler/yastik.jpg", onayli: false, kategoriId: kategoriler["Ev & Dekor"].id, kullaniciId: ayse.id });
+  // Onay bekleyen örnek ürünler (admin panelinde görünür). Sonuncusu el örgüsü değil, iplik: silinecek örnek.
+  const bekleyenUrunler = [
+    ["Örgü Yastık Kılıfı", "Ev & Dekor", ayse, 390, 2, "Pamuk", 5, "/img/urunler/yastik.jpg", "40x40 cm, düğmeli, pirinç örgüsü desenli."],
+    ["Granny Kare Bardak Altlığı", "Ev & Dekor", gul, 260, 6, "Pamuk", 3, "/img/galeri/granny_kareler.jpg", "Mavi, yeşil ve krem renkli altı parça tığ işi bardak altlığı. Elde yıkanır."],
+    ["Pirinç Örgülü Koltuk Şalı", "Ev & Dekor", burak, 980, 2, "Yün", 9, "/img/galeri/katlanmis_sis_orguleri.jpg", "Kalın yünden pirinç örgülü koltuk şalı, 120x160 cm. Yeşil, buz mavisi ve lacivert kırçıllı seçenekleri var."],
+    ["Akrilik İplik Paketi", "Çanta & Aksesuar", mehmet, 450, 20, "Akrilik", 1, "/img/galeri/renk_renk_akrilikler.jpg", "Karışık renklerde 10 yumak akrilik iplik. Hazır üründür, hemen kargolanır."],
+  ];
+  for (const [baslik, kategori, satici, fiyat, stok, iplik, hazirlikGunu, resim, aciklama] of bekleyenUrunler) {
+    await Urun.create({ baslik, slug: slugField(baslik), aciklama, fiyat, stok, iplik, hazirlikGunu, resim, onayli: false,
+      kategoriId: kategoriler[kategori].id, kullaniciId: satici.id });
+  }
 
   // ---------- Siparişler ve yorumlar ----------
   // can birkaç şey almış: bazıları teslim edilmiş (yorum yazabilir), biri kargoda, biri hazırlanıyor.
   // Bir de misafir (üye olmayan) alışverişi var.
   const misafir = { adSoyad: "Selin Kaya", telefon: "05559876543", eposta: "selin@ornek.com", adres: "Cumhuriyet Cad. No:45, Konak / İzmir" };
   const siparisler = [
-    // [alıcı (null = misafir), ürün, adet, durum, not, sipariş no]
-    [can, "El Örgüsü Bere", 1, "teslim", "Hardal renk olursa çok sevinirim.", "IL-1001"],
-    [can, "Bebek Patiği", 2, "teslim", "Yeğenim için, mavi olsun lütfen.", "IL-1002"],
-    [can, "Amigurumi Ayıcık", 1, "kargoda", null, "IL-1003"],
-    [can, "Pembe Motifli Hırka", 1, "hazirlaniyor", "M beden. Hediye paketi yapabilir misiniz?", "IL-1004"],
-    [elif, "Amigurumi Tavşan", 1, "teslim", null, "IL-1005"],
-    [mehmet, "El Örgüsü Bere", 1, "teslim", null, "IL-1006"],
-    [null, "Çizgili Yün Çorap", 2, "hazirlaniyor", null, "IL-1007"],      // misafir
-    [null, "Tığ İşi Çiçek Buketi", 1, "hazirlaniyor", null, "IL-1007"],   // aynı misafir, aynı sepet
+    // [alıcı (null = misafir), ürün, adet, durum, not, sipariş no, kaç gün önce]
+    [can, "El Örgüsü Bere", 1, "teslim", "Hardal renk olursa çok sevinirim.", "IL-1001", 30],
+    [can, "Bebek Patiği", 2, "teslim", "Yeğenim için, mavi olsun lütfen.", "IL-1002", 24],
+    [can, "Amigurumi Ayıcık", 1, "kargoda", null, "IL-1003", 5],
+    [can, "Pembe Motifli Hırka", 1, "hazirlaniyor", "M beden. Hediye paketi yapabilir misiniz?", "IL-1004", 2],
+    [elif, "Amigurumi Tavşan", 1, "teslim", null, "IL-1005", 20],
+    [mehmet, "El Örgüsü Bere", 1, "teslim", null, "IL-1006", 18],
+    [null, "Çizgili Yün Çorap", 2, "hazirlaniyor", null, "IL-1007", 1],      // misafir
+    [null, "Tığ İşi Çiçek Buketi", 1, "hazirlaniyor", null, "IL-1007", 1],   // aynı misafir, aynı sepet
+    // Sunum için: deniz tavşanı teslim aldı ama yorum yazmadı; Ayşe'nin iki yeni siparişi ve kargoda bir beresi var
+    [deniz, "Amigurumi Tavşan", 1, "teslim", null, "IL-1008", 12],
+    [deniz, "Çizgili Yün Atkı", 1, "hazirlaniyor", "Hediye olacak, küçük bir not kartı ekler misiniz?", "IL-1009", 1],
+    [defne, "Saç Örgülü Kazak", 1, "hazirlaniyor", "S beden lütfen.", "IL-1010", 1],
+    [kerem, "Bebek Kazağı", 1, "hazirlaniyor", "6-9 ay için, yeşil olabilir mi?", "IL-1011", 1],
+    [defne, "El Örgüsü Bere", 1, "kargoda", null, "IL-1012", 4],
   ];
   const siparisKayitlari = {};   // mesajları bağlamak için: "IL-1004" -> sipariş satırı
-  for (const [alici, baslik, adet, durum, aliciNotu, siparisNo] of siparisler) {
+  for (const [alici, baslik, adet, durum, aliciNotu, siparisNo, gun] of siparisler) {
     const urun = urunler[baslik];
     // Üyeyse bilgileri hesabından, misafirse yukarıdaki misafir bilgilerinden
     let kisi = misafir;
@@ -273,7 +305,7 @@ async function populate() {
     siparisKayitlari[siparisNo] = await Siparis.create({
       siparisNo, adet, toplam: adet * urun.fiyat, durum, aliciNotu, kartSon4: "4242",
       adSoyad: kisi.adSoyad, telefon: kisi.telefon, eposta: kisi.eposta, adres: kisi.adres,
-      urunId: urun.id, aliciId: alici ? alici.id : null, saticiId: urun.kullaniciId,
+      urunId: urun.id, aliciId: alici ? alici.id : null, saticiId: urun.kullaniciId, createdAt: gunOnce(gun),
     });
   }
   const yorumlar = [
@@ -294,6 +326,7 @@ async function populate() {
     ["IL-1004", ayse, "Merhaba Can Bey, tabii. Kolları 3 cm uzun örerim. Pembe tonu aynı kalsın mı, yoksa gül kurusu da yapabilirim?", true],
     ["IL-1004", can, "Pembe kalsın, hediye paketi de olursa çok iyi olur. Teşekkürler!", false],
     ["IL-1003", mehmet, "Ayıcığınız bugün kargoya verildi. Kargo takip no: 7281 4410 52. İyi günlerde kullanın!", false],
+    ["IL-1009", deniz, "Merhaba, atkının kırmızısı biraz daha koyu olabilir mi?", false],
   ];
   for (const [siparisNo, yazan, metin, okundu] of mesajlar) {
     await Mesaj.create({ metin, okundu, siparisId: siparisKayitlari[siparisNo].id, gonderenId: yazan.id });
@@ -357,7 +390,10 @@ async function populate() {
     { soru: "Her ürüne yorum yazabilir miyim?", cevap: "Hayır, sadece satın alıp teslim aldığınız ürünlere yorum yazabilirsiniz. Böylece yorumlar gerçek alıcılardan gelir.", yayinda: true },
     { soru: "Örgüler neden hemen gönderilmiyor?", cevap: "Ürünlerin çoğu sipariş üzerine elde örülüyor. Her ürünün sayfasında 'Hazırlanma' süresi yazıyor; ödemeden sonra o kadar günde örülüp kargoya verilir.", yayinda: true },
     { soru: "Yün ürünleri nasıl yıkamalıyım?", cevap: "Yün, merinos ve alpaka ürünleri 30 derecede elde, yün şampuanıyla yıkayın, sıkmadan düz bir yüzeyde kurutun. Pamuklu ürünler makinede hassas programda yıkanabilir.", yayinda: true },
-    { soru: "Kendi rengimi seçebilir miyim?", cevap: null, yayinda: false }, // cevapsız örnek soru
+    // Cevapsız örnek sorular (admin panelinde cevap bekler)
+    { soru: "Kendi rengimi seçebilir miyim?", cevap: null, yayinda: false },
+    { soru: "Siparişimi kargoya verilmeden iptal edebilir miyim?", cevap: null, yayinda: false },
+    { soru: "Hediye paketi yapıyor musunuz?", cevap: null, yayinda: false },
   ]);
 }
 

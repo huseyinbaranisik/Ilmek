@@ -18,7 +18,9 @@ const yukle = multer({
   limits: { fileSize: 5 * 1024 * 1024 }, // en fazla 5 MB (aşılırsa index.js'teki hata yakalayıcı mesaj gösterir)
   fileFilter: (req, dosya, cb) => {       // uzantı ve tarayıcının söylediği tür resim olmalı
     const uzantiTamam = resimUzantilari.includes(path.extname(dosya.originalname).toLowerCase());
-    cb(null, uzantiTamam && dosya.mimetype.startsWith("image/"));
+    const tamam = uzantiTamam && dosya.mimetype.startsWith("image/");
+    if (!tamam) req.resimHatali = true;   // dosya seçilmiş ama resim değil (hiç seçilmemesinden ayırmak için)
+    cb(null, tamam);
   },
 });
 
@@ -44,6 +46,7 @@ function resimYukle(req, res, next) {
     if (req.file && !resimMi(req.file.path)) {
       fs.unlink(req.file.path, () => {});
       req.file = undefined;        // controller "geçerli bir resim seçin" der
+      req.resimHatali = true;
     }
     next();
   });

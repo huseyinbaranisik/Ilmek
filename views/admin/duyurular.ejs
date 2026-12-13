@@ -5,8 +5,8 @@
   <div class="fw-medium mb-3"><i class="bi bi-plus-circle turuncu"></i> Yeni duyuru</div>
   <form action="/admin/duyurular" method="post" class="d-grid gap-2">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <input name="baslik" class="giris-kutu" placeholder="Başlık (adresi otomatik oluşur: /duyuru/baslik)" required>
-    <textarea name="icerik" class="giris-kutu" rows="3" placeholder="İçerik" required></textarea>
+    <input name="baslik" class="giris-kutu" maxlength="150" placeholder="Başlık (adresi otomatik oluşur: /duyuru/baslik)" required>
+    <textarea name="icerik" class="giris-kutu" rows="3" maxlength="5000" placeholder="İçerik" required></textarea>
     <div><button class="btn-turuncu">Yayınla</button></div>
   </form>
 </div>

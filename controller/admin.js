@@ -61,8 +61,11 @@ exports.urunler = async (req, res, next) => {
 
 exports.urunOnayla = async (req, res, next) => {
   try {
-    const urun = await Urun.findByPk(req.params.id);
-    if (urun) {
+    const urun = await Urun.findByPk(req.params.id, { include: { model: Kullanici, include: Rol } });
+    if (urun && hesapTuru(urun.kullanici) === "uye") {
+      // Mağazası kapatılmış: önce kişi tekrar başvurup onay almalı, yoksa mağazasız satış olurdu
+      req.session.mesaj = { tur: "hata", metin: "Satıcının mağazası kapalı; mağazası yeniden açılmadan ürünü yayınlanamaz." };
+    } else if (urun) {
       await urun.update({ onayli: true });
       await kaydet(req, "urun-onay", urun.baslik);
       req.session.mesaj = { tur: "basari", metin: "Ürün onaylandı ve yayınlandı." };
@@ -112,7 +115,7 @@ exports.kategoriEkle = async (req, res, next) => {
     const ikon = /^[a-z0-9-]{1,40}$/.test(yazi(req.body.ikon)) ? yazi(req.body.ikon) : "bag-heart"; // Bootstrap Icons adı
     if (!ad) {
       req.session.mesaj = { tur: "hata", metin: "Kategori adı boş olamaz." };
-    } else if (await Kategori.findOne({ where: { ad: ad } })) {
+    } else if ((await Kategori.findAll()).some((k) => k.ad.toLocaleLowerCase("tr") === ad.toLocaleLowerCase("tr"))) {   // "amigurumi" = "Amigurumi"
       req.session.mesaj = { tur: "hata", metin: '"' + ad + '" adında bir kategori zaten var.' };
     } else {
       const slug = await benzersizSlug(Kategori, ad);
@@ -236,6 +239,7 @@ exports.soruSil = async (req, res, next) => {
     if (soru) {
       await soru.destroy();
       await kaydet(req, "soru-sil", soru.soru);
+      req.session.mesaj = { tur: "basari", metin: "Soru silindi." };
     }
     res.redirect("/admin/sss");
   } catch (hata) {
@@ -387,7 +391,7 @@ function hesapTuru(k) {
 // Sayfayı çizer. Form hatalıysa yazılanlar kaybolmasın diye form ve hata da gönderilir.
 async function kullaniciSayfasi(req, res, form, hata) {
   let tur = "";
-  if (TURLER[req.query.tur]) tur = req.query.tur;   // ?tur=satici ile süzme
+  if (Object.hasOwn(TURLER, yazi(req.query.tur))) tur = req.query.tur;   // ?tur=satici ile süzme
 
   const hepsi = await Kullanici.findAll({ include: Rol, order: [["id", "ASC"]] });
   const sayilar = { uye: 0, satici: 0, admin: 0 };
@@ -421,7 +425,7 @@ exports.kullaniciEkle = async (req, res, next) => {
     const form = {
       kullaniciAdi: yazi(req.body.kullaniciAdi),
       eposta: yazi(req.body.eposta).slice(0, 100),
-      tur: TURLER[req.body.tur] ? req.body.tur : "uye",
+      tur: Object.hasOwn(TURLER, yazi(req.body.tur)) ? req.body.tur : "uye",
       magazaAdi: yazi(req.body.magazaAdi).slice(0, 60),
       sehir: yazi(req.body.sehir).slice(0, 40),
     };
@@ -447,10 +451,10 @@ exports.kullaniciEkle = async (req, res, next) => {
     });
     await kaydet(req, "kullanici-ekle", form.kullaniciAdi + " (" + TURLER[form.tur] + ")");
     if (form.eposta) {
-      // Şifre e-postayla gönderilmez; yönetici kişiye kendisi iletir, kişi Hesabım'dan değiştirir
+      // Şifre e-postayla gönderilmez; yönetici kişiye kendisi iletir, kişi "Şifremi unuttum" ile değiştirir
       eposta.gonder(form.eposta, "İlmek hesabın açıldı",
         "Merhaba " + form.kullaniciAdi + ",\n\nYönetici senin için bir İlmek hesabı açtı (" + TURLER[form.tur] + ").\n" +
-        "Şifreni yöneticiden alıp giriş yaptıktan sonra Hesabım > Şifre'den değiştirebilirsin.\n\nİlmek");
+        "Şifreni yöneticiden al. Değiştirmek istersen giriş sayfasındaki \"Şifremi unuttum\" bağlantısını kullan.\n\nİlmek");
     }
     req.session.mesaj = { tur: "basari", metin: form.kullaniciAdi + " hesabı açıldı (" + TURLER[form.tur] + ")." };
     res.redirect("/admin/kullanicilar");

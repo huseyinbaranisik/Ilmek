@@ -10,6 +10,18 @@ function tl(sayi) {
   return sayi.toLocaleString('tr-TR') + ' ₺';
 }
 
+// Çift tıklama: aynı form ikinci kez gönderilmesin (iki sipariş, iki başvuru oluşmasın)
+document.addEventListener('submit', function (olay) {
+  const form = olay.target;
+  if (olay.defaultPrevented || form.method !== 'post') return;   // confirm() penceresinde "İptal" dendiyse sayma
+  if (form.dataset.gonderildi) olay.preventDefault();
+  form.dataset.gonderildi = '1';
+});
+// Tarayıcıda "geri" ile dönülürse form tekrar kullanılabilsin
+window.addEventListener('pageshow', function () {
+  document.querySelectorAll('form[data-gonderildi]').forEach(function (form) { delete form.dataset.gonderildi; });
+});
+
 // Altta birkaç saniye görünüp kaybolan küçük bildirim
 function bildirim(metin) {
   const eski = document.querySelector('.bildirim');

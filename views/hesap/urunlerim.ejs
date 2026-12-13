@@ -17,7 +17,7 @@
       </div>
       <% if (u.onayli) { %><span class="rozet yesil-rozet">Yayında</span><% } else { %><span class="rozet sari-rozet">Onay bekliyor</span><% } %>
       <a href="/hesap/urun/<%= u.id %>/duzenle" class="btn-cizgi kucuk-btn"><i class="bi bi-pencil"></i> Düzenle</a>
-      <form action="/hesap/urun/<%= u.id %>/sil" method="post" onsubmit="return confirm('Bu ürün silinsin mi? Yorumları ve siparişleri de silinir.')">
+      <form action="/hesap/urun/<%= u.id %>/sil" method="post" onsubmit="return confirm('Bu ürün silinsin mi? Siparişi varsa silinmez, sadece satıştan kalkar.')">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn-sil"><i class="bi bi-trash"></i></button>
       </form>

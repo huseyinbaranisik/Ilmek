@@ -51,6 +51,7 @@ module.exports = async (req, res, next) => {
     res.locals.yeniSiparis = 0;      // satıcının kargoya vermesi gereken sipariş sayısı (menüde rozet)
     res.locals.okunmamisMesaj = 0;   // bana gelen, henüz okumadığım mesaj sayısı (menüde rozet)
     res.locals.saticiyim = false;    // admin onaylı bir mağazam var mı (menüde "Ürün ekle" ya da "Mağaza aç")
+    res.locals.satisVar = false;     // bana hiç sipariş gelmiş mi (mağazası kapansa da siparişlerini tamamlayabilsin)
     res.locals.bekleyenBasvuru = 0;  // admin için: onay bekleyen mağaza başvurusu sayısı
 
     if (req.session.isAuth) {
@@ -68,6 +69,7 @@ module.exports = async (req, res, next) => {
         const favoriler = await ben.getFavoriler();
         for (const urun of favoriler) res.locals.favoriIdler.push(urun.id);
         res.locals.yeniSiparis = await Siparis.count({ where: { saticiId: ben.id, durum: "hazirlaniyor" } });
+        res.locals.satisVar = (await Siparis.count({ where: { saticiId: ben.id } })) > 0;
         // Okunmamış mesajlar: alıcısı ya da satıcısı olduğum siparişlerde, başkasının yazdığı, okunmamış
         res.locals.okunmamisMesaj = await Mesaj.count({
           where: { okundu: false, gonderenId: { [Op.ne]: ben.id } },
