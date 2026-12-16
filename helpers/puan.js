@@ -4,10 +4,20 @@ const Urun = require("../models/urun");
 const Yorum = require("../models/yorum");
 
 async function puanGuncelle(urunId) {
-  const yorumlar = await Yorum.findAll({ where: { urunId }, raw: true });
-  const toplam = yorumlar.reduce((t, y) => t + y.puan, 0);
+  const yorumlar = await Yorum.findAll({ where: { urunId: urunId }, raw: true });
+
+  let toplam = 0;
+  for (const yorum of yorumlar) {
+    toplam = toplam + yorum.puan;
+  }
+
+  let ortalama = 0;               // hiç yorum yoksa 0
+  if (yorumlar.length > 0) {
+    ortalama = toplam / yorumlar.length;
+  }
+
   await Urun.update(
-    { ortPuan: yorumlar.length ? toplam / yorumlar.length : 0, yorumSayisi: yorumlar.length },
+    { ortPuan: ortalama, yorumSayisi: yorumlar.length },
     { where: { id: urunId } }
   );
 }

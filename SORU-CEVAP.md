@@ -67,7 +67,7 @@ SQL'deki JOIN. Örnek: `Urun.findAll({ include: Kullanici })` ürünle birlikte 
 Her sayfada 24 ürün var (`controller/user.js` → `urunler`). Adresteki `?sayfa=2` okunuyor, `Urun.findAndCountAll({ limit: 24, offset: (sayfa - 1) * 24 })` ile o sayfanın ürünleri ve toplam ürün sayısı birlikte alınıyor. `offset` baştan kaç ürünün atlanacağı. Sayfa sayısı `Math.ceil(toplam / 24)`. Sayfa düğmelerinin adresine iplik, sıralama ve fiyat seçimleri de yazılıyor, sayfa değişince filtre kaybolmuyor.
 
 **Ürün sayfasındaki "Benzer ürünler" nasıl seçiliyor?**
-Aynı kategorideki diğer ürünlerden rastgele 8 tane (`controller/user.js` → `urun`). Önce ürünün kendisi ve üstteki "... mağazasından" bölümünde gösterilen ürünlerin id'leri bir diziye konuyor, sonra `id: { [Op.notIn]: gosterilenler }` ile bunlar hariç tutuluyor, böylece aynı ürün sayfada iki kere çıkmıyor. `order: Sequelize.fn("RANDOM")` SQLite'ın `ORDER BY RANDOM()` komutu, sayfa her açıldığında farklı ürünler geliyor.
+Aynı kategorideki diğer ürünlerden rastgele 8 tane (`controller/user.js` → `benzerUrunler`, ürün sayfası `urunSayfasi` içinden çağrılıyor). Önce ürünün kendisi ve üstteki "... mağazasından" bölümünde gösterilen ürünlerin id'leri bir diziye konuyor, sonra `id: { [Op.notIn]: gosterilenler }` ile bunlar hariç tutuluyor, böylece aynı ürün sayfada iki kere çıkmıyor. `order: Sequelize.fn("RANDOM")` SQLite'ın `ORDER BY RANDOM()` komutu, sayfa her açıldığında farklı ürünler geliyor.
 
 **SQL injection'a karşı ne yaptın?**
 Sequelize kullanıyoruz: `Urun.findOne({ where: { slug: req.params.slug } })`. Sequelize değerleri SQL metnine olduğu gibi yapıştırmıyor: tırnak gibi özel karakterleri kaçırıyor (escape) ya da değeri ayrı parametre olarak gönderiyor. Kullanıcının yazdığı şey SQL komutu olarak çalışamıyor.
@@ -105,7 +105,7 @@ Eskiden XML'e bir XSL stil dosyası bağlanırdı ama Chrome 156 bu özelliği (
 ## 2. Ziyaretçi Sayacı
 
 **Ziyaretçi sayacı nasıl çalışıyor?**
-`middleware/locals.js`. **Aynı IP adresi günde bir kez sayılıyor.** `ziyaret` tablosunda (`models/ziyaret.js`) her satır bir adres ve bir gün: `Ziyaret.findOrCreate({ where: { iz, gun } })` yeni satır oluşturduysa (bugün ilk kez geliyor) `Sayac.increment("deger", ...)` ile sayaç 1 artıyor. Tabloda `iz` ve `gun` birlikte benzersiz (unique index), aynı adres aynı gün iki kez yazılamıyor. Oturumdaki `sayildi` sadece her sayfada veritabanına tekrar sormamak için.
+`middleware/locals.js`. **Aynı IP adresi günde bir kez sayılıyor.** `ziyaret` tablosunda (`models/ziyaret.js`) her satır bir adres ve bir gün: `Ziyaret.findOrCreate({ where: { iz: ipIzi(req), gun: bugun() } })` (`ziyaretciSay` fonksiyonu) yeni satır oluşturduysa (bugün ilk kez geliyor) `Sayac.increment("deger", ...)` ile sayaç 1 artıyor. Tabloda `iz` ve `gun` birlikte benzersiz (unique index), aynı adres aynı gün iki kez yazılamıyor. Oturumdaki `sayildi` sadece her sayfada veritabanına tekrar sormamak için.
 
 **Neden oturuma değil de IP'ye bakıyorsun?**
 Oturum çerezle tutuluyor; çıkış yapınca oturum siliniyor. Eskiden gir-çık yaparak ya da çerezleri silerek sayaç artırılabiliyordu. IP adresi çıkış yapınca değişmiyor, bu yüzden aynı gün tekrar sayılmıyor (test: gir, çık, tekrar gir; sayaç aynı kalıyor).
@@ -260,7 +260,7 @@ Derste kullandığımız `slugify` paketiyle, `helpers/slugfield.js` dosyasında
 Örnek: "Çılgın Şubat İndirimleri Başladı!" → `cilgin-subat-indirimleri-basladi`
 
 **Kategori adındaki "&" nasıl çevriliyor?**
-slugify "&" işaretini İngilizce "and" yapıyor ("Bere & Şapka" → `bere-and-sapka`). Türkçe olsun diye `slugField()` içinde önce `str.replace(/&/g, " ve ")` yapıyoruz, sonuç `bere-ve-sapka` oluyor.
+slugify "&" işaretini İngilizce "and" yapıyor ("Bere & Şapka" → `bere-and-sapka`). Türkçe olsun diye `slugField()` içinde önce `str.replaceAll("&", " ve ")` yapıyoruz, sonuç `bere-ve-sapka` oluyor.
 
 **Hangi sayfalarda var?**
 Ürün (`/urun/sac-orgulu-kazak`), kategori (`/kategori/bere-ve-sapka`), duyuru (`/duyuru/ilmek-acildi`). Mağazalarda kullanıcı adı kullanılıyor (`/magaza/ayse`).
@@ -269,7 +269,7 @@ slugify "&" işaretini İngilizce "and" yapıyor ("Bere & Şapka" → `bere-and-
 `benzersizSlug()` fonksiyonu veritabanına bakıyor. Slug alınmışsa sonuna `-2`, `-3` ekliyor.
 
 **Slug'la sayfayı nasıl buluyorsun?**
-`router.get("/urun/:slug", ...)` içinde `req.params.slug` ile adresteki değer okunuyor, `Urun.findOne({ where: { slug } })` ile aranıyor. Bulunamazsa `next()` çağrılıyor ve 404 sayfası gösteriliyor (dersteki `viewAnc` fonksiyonu gibi).
+`router.get("/urun/:slug", ...)` içinde `req.params.slug` ile adresteki değer okunuyor, `Urun.findOne({ where: { slug: req.params.slug } })` ile aranıyor. Bulunamazsa `next()` çağrılıyor ve 404 sayfası gösteriliyor (dersteki `viewAnc` fonksiyonu gibi).
 
 ---
 
@@ -300,7 +300,7 @@ Sepette sadece id var. `site.js` sunucuya `/api/sepet?idler=3,5` isteği atıyor
 1. Form gönderilirken `site.js` tarayıcıdaki sepeti gizli bir `sepet` alanına JSON olarak koyuyor.
 2. Sunucu her ürünü veritabanından tekrar buluyor: hâlâ satışta mı, stok yetiyor mu, kendi ürünü mü. **Fiyat her zaman veritabanından alınıyor**; tarayıcıdan gelen sepette fiyat yok, birisi elle fiyat eklese bile dikkate alınmıyor.
 3. Teslimat bilgileri: **misafir** ad soyad, telefon, e-posta ve adresi formda yazıyor. **Üyenin** bu bilgileri hesabında kayıtlıysa formda hiç sorulmuyor, hesabından alınıyor. Üye ilk kez alışveriş yapıyorsa bir kere yazıyor ve bilgiler hesabına kaydediliyor (`ben.update(teslimat)`), bir dahakine sorulmuyor. "Hesap bilgilerim" sayfasından değiştirilebiliyor.
-4. Kart bilgileri herkesten her alışverişte isteniyor ve basitçe kontrol ediliyor: kart numarası 16 rakam (`/^\d{16}$/`), CVV 3 rakam, son kullanma tarihi AA/YY biçiminde ve geçmemiş olmalı. Hata varsa sayfa hatalarla birlikte tekrar gösteriliyor (kart numarası ve CVV geri doldurulmuyor).
+4. Kart bilgileri herkesten her alışverişte isteniyor ve basitçe kontrol ediliyor: kart numarası 16 rakam (`kart.no.length !== 16 || !girdi.sadeceRakamMi(kart.no)`), CVV 3 rakam, son kullanma tarihi AA/YY biçiminde ve geçmemiş olmalı. Hata varsa sayfa hatalarla birlikte tekrar gösteriliyor (kart numarası ve CVV geri doldurulmuyor).
 5. Her sepet ürünü için `siparis` tablosuna bir satır ekleniyor. Aynı alışverişin bütün satırlarının `siparisNo`'su aynı (`"IL-"` + zaman + rastgele 4 rakam). Rastgele kısım, aynı anda ödeyen iki kişi aynı numarayı alıp birbirinin siparişini görmesin diye. Stok aynı transaction içinde `UPDATE ... SET stok = stok - adet WHERE stok >= adet` ile düşüyor.
 6. Kullanıcı "Teşekkürler" sayfasına yönlendiriliyor, o sayfa `localStorage.removeItem('sepet')` ile sepeti boşaltıyor.
 
@@ -320,7 +320,7 @@ Hayır, sadece ürünü satın alıp **teslim almış** üye (`controller/hesap.
 Çoka çok ilişki: `Kullanici.belongsToMany(Urun, { through: "favori", as: { singular: "favori", plural: "favoriler" } })`. `as` sayesinde `ben.addFavori(urun)`, `ben.removeFavori(urun)`, `ben.hasFavori(urun)`, `ben.getFavoriler()` fonksiyonları kendiliğinden oluşuyor. Kalbe basınca `site.js` `fetch` ile `/hesap/favori/5` adresine POST atıyor, sunucu varsa siliyor yoksa ekliyor ve `{ favori: true }` gibi JSON döndürüyor. Sayfa yenilenmiyor, kalp dolup boşalıyor ve altta bildirim çıkıyor.
 
 **Ürün sayfasındaki "Benzer ürünler" nasıl seçiliyor?**
-`controller/user.js` → `urun`. Aynı kategorideki, **başka örgücülerin** ürünleri: `kullaniciId: { [Op.ne]: urun.kullaniciId }` (ne = eşit değil). Aynı örgücünün ürünleri zaten üstteki "... mağazasından" bölümünde görünüyor, iki bölümde aynı ürün tekrar etmesin diye. Aynı kategoride 4 ürün yoksa, aynı iplikten örülmüş başka ürünlerle tamamlanıyor (`Op.notIn` ile zaten seçilenler tekrar gelmiyor).
+`controller/user.js` → `benzerUrunler`. Aynı kategoriden rastgele 8 ürün. Ürünün kendisi ve üstteki "... mağazasından" bölümünde gösterilenler `id: { [Op.notIn]: gosterilenler }` ile dışarıda bırakılıyor (notIn = listede olmayan), iki bölümde aynı ürün tekrar etmiyor. `order: Sequelize.fn("RANDOM")` ile her açılışta farklı ürünler geliyor.
 
 **Sıralama ve fiyat filtresi?**
 `/urunler?sirala=ucuz&min=100&max=500` (`controller/user.js` → `urunler`). Sıralama seçenekleri `SIRALAMALAR` nesnesinde, her birinin `sira` dizisi var. Fiyat aralığı için `Op.between` (ikisi de varsa), `Op.gte` (büyük eşit) ya da `Op.lte` (küçük eşit) kullanılıyor. Form `method="get"` olduğu için seçimler adreste görünüyor, sayfa paylaşılabiliyor. Kategori sayfası da aynı fonksiyonu kullanıyor (`/kategori/:slug`).
@@ -452,7 +452,7 @@ Hayır. Eskiden üye "Hesap bilgilerim"de mağaza adı yazınca satıcı oluyord
 `routes/hesap.js`'te ürün adreslerinin hepsinde `isSatici` middleware'i var (`middleware/isSatici.js`). Mağazası yoksa başvuru sayfasına yönlenir. `isSatici` multer'dan (`resimYukle`) önce çalıştığı için gönderdiği dosya diske hiç yazılmaz. "Hesap bilgilerim" formuna elle `magazaAdi` eklese de kaydedilmez.
 
 **Onaylarken neden transaction?**
-İki tablo birlikte değişiyor: kullanıcıya mağaza adı yazılıyor, başvuru "onaylandı" oluyor. Biri olup diğeri olmazsa (ör. mağazası açık ama başvuru hâlâ bekliyor görünür) veri tutarsız kalır. `db.transaction` ikisini birlikte yapar ya da hiçbirini.
+İki tablo birlikte değişiyor: kullanıcıya mağaza adı yazılıyor, başvuru "onaylandı" oluyor. Biri olup diğeri olmazsa (ör. mağazası açık ama başvuru hâlâ bekliyor görünür) veri tutarsız kalır. `const t = await db.transaction()` ile başlıyor, iki `update` de `{ transaction: t }` ile yapılıyor; ikisi de olursa `t.commit()`, biri hata verirse `t.rollback()` ikisini de geri alıyor (`magazayiAc` fonksiyonu).
 
 **Aynı mağaza adını iki kişi alabilir mi?**
 Hayır. `helpers/magaza.js` hem açık mağazalara hem bekleyen başvurulara bakar, büyük/küçük harfe bakmaz. SQLite'ın `lower()` fonksiyonu "İ" gibi Türkçe harfleri küçültmediği için karşılaştırma JavaScript'te `toLocaleLowerCase("tr")` ile yapılıyor. Admin onaylarken de tekrar kontrol ediliyor.

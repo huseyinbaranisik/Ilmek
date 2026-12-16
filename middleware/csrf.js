@@ -6,7 +6,9 @@
 //  böylece her EJS sayfasında <%= csrfToken %> ile kullanılabilir.
 //  Formlarda: <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 // ============================================================
-module.exports = (req, res, next) => {
+function csrfToken(req, res, next) {
   res.locals.csrfToken = req.csrfToken();
   next();
-};
+}
+
+module.exports = csrfToken;

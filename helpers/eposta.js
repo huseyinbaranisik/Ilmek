@@ -15,4 +15,7 @@ function gonder(kime, konu, metin) {
   console.log("\n[E-POSTA] Kime: " + kime + "\n          Konu: " + konu + "\n" + metin + "\n");
 }
 
-module.exports = { gonder, gidenKutusu };
+module.exports = {
+  gonder: gonder,
+  gidenKutusu: gidenKutusu,
+};

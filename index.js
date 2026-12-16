@@ -63,10 +63,13 @@ app.set("views", path.join(__dirname, "views"));
 
 // ---------- Adreste %00 ----------
 // Görünmeyen \0 karakteri içeren adres gerçek bir sayfa olamaz, SQLite sorgusunda da hata verir: 404'e gönder
-app.use((req, res, next) => {
-  if (/%00/i.test(req.url)) req.url = "/sayfa-yok";
+function sifirKarakteriniEngelle(req, res, next) {
+  if (req.url.includes("%00")) {
+    req.url = "/sayfa-yok";   // böyle bir route yok -> 404
+  }
   next();
-});
+}
+app.use(sifirKarakteriniEngelle);
 
 // ---------- Statik dosyalar (css, js, resimler) ----------
 app.use(express.static(path.join(__dirname, "public")));
@@ -76,11 +79,19 @@ app.use("/vendor/inter", express.static(path.join(__dirname, "node_modules/@font
 app.use("/vendor/fraunces", express.static(path.join(__dirname, "node_modules/@fontsource-variable/fraunces")));
 
 // ---------- Middleware ----------
+// Express 5'te form olmadan gelen POST'ta req.body tanımsız (undefined) olur; boş nesne yapıyoruz
+function bosBodyDuzelt(req, res, next) {
+  if (!req.body) {
+    req.body = {};
+  }
+  next();
+}
+
 app.use(configSession);                             // oturum (session)
 app.use(locals);                                    // sayaçlar ve ortak değişkenler (form okunamazsa hata sayfası da bunları kullanır)
 app.use(bodyParser.urlencoded({ extended: true })); // form verileri
 app.use(bodyParser.json());                         // fetch ile gönderilen JSON (favori, nabız)
-app.use((req, res, next) => { req.body = req.body || {}; next(); });   // form dışı gönderimde body boş kalmasın
+app.use(bosBodyDuzelt);                             // form dışı gönderimde body boş kalmasın (yukarıda)
 app.use(csurf());                                   // her POST isteğinde CSRF anahtarını kontrol et
 app.use(csrfToken);                                 // anahtarı sayfalara gönder
 
@@ -152,13 +163,22 @@ Kullanici.hasMany(Mesaj, { foreignKey: "gonderenId", onDelete: "CASCADE" });
 Mesaj.belongsTo(Kullanici, { as: "gonderen", foreignKey: "gonderenId" });
 
 // ---------- Sayfa bulunamadı (404) ----------
-app.use((req, res) => {
+// Hiçbir route'a uymayan istek buraya düşer
+function sayfaYok(req, res) {
   res.status(404).render("hata", { baslik: "Sayfa bulunamadı", aciklama: "Aradığınız sayfa yok ya da kaldırılmış." });
-});
+}
+app.use(sayfaYok);
 
 // ---------- Hata yakalama (dersteki gibi bütün hatalar buraya düşer) ----------
-app.use((hata, req, res, next) => {
-  res.locals.csrfToken = req.csrfToken ? req.csrfToken() : ""; // hata sayfasındaki formlar için
+// 4 parametreli middleware: Express bunun hata yakalayıcı olduğunu parametre sayısından anlar
+function hataYakala(hata, req, res, next) {
+  // Hata sayfasındaki formlar (arama, çıkış) için CSRF anahtarı. csurf'e gelmeden olan hatada req.csrfToken yok.
+  if (req.csrfToken) {
+    res.locals.csrfToken = req.csrfToken();
+  } else {
+    res.locals.csrfToken = "";
+  }
+
   if (hata.code === "EBADCSRFTOKEN") { // csurf'ün hatası: form anahtarı yok ya da yanlış
     return res.status(403).render("hata", { baslik: "Güvenlik hatası", aciklama: "Form doğrulanamadı (CSRF). Sayfayı yenileyip tekrar deneyin." });
   }
@@ -174,17 +194,30 @@ app.use((hata, req, res, next) => {
     return res.status(409).render("hata", { baslik: "Bu kayıt zaten var", aciklama: "Aynı form iki kez gönderilmiş olabilir. Önceki sayfaya dönüp kontrol edin." });
   }
   // Bozuk istek (kırık adres, bozuk JSON, beklenmeyen dosya alanı): hata bizde değil istekte, 500 yerine 400
-  if (hata.name === "MulterError" || (hata.status >= 400 && hata.status < 500)) {
-    return res.status(hata.status || 400).render("hata", { baslik: "İstek okunamadı", aciklama: "Adres ya da gönderilen form bozuk görünüyor. Sayfayı yenileyip tekrar deneyin." });
+  const istekHatasi = hata.status >= 400 && hata.status < 500;
+  if (hata.name === "MulterError" || istekHatasi) {
+    let durumKodu = 400;
+    if (hata.status) {
+      durumKodu = hata.status;
+    }
+    return res.status(durumKodu).render("hata", { baslik: "İstek okunamadı", aciklama: "Adres ya da gönderilen form bozuk görünüyor. Sayfayı yenileyip tekrar deneyin." });
   }
   console.log("Hata:", hata);
   res.status(500).render("hata", { baslik: "Bir hata oluştu", aciklama: "İşlem sırasında beklenmeyen bir hata oldu." });
-});
+}
+app.use(hataYakala);
 
 // ---------- Veritabanını hazırla ve sunucuyu başlat ----------
-const PORT = process.env.PORT || 3000;
-(async () => {
+let PORT = process.env.PORT;   // test için: PORT=3104 npm start
+if (!PORT) {
+  PORT = 3000;
+}
+
+async function baslat() {
   await db.sync();     // tablolar yoksa oluştur (derste: db.sync({ alter: true }))
   await dummydata();   // tablolar boşsa örnek verileri ekle
-  app.listen(PORT, () => console.log("İlmek çalışıyor: http://localhost:" + PORT));
-})();
+  app.listen(PORT, function () {
+    console.log("İlmek çalışıyor: http://localhost:" + PORT);
+  });
+}
+baslat();

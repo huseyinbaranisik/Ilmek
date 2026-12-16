@@ -2,7 +2,7 @@
 //  controller/user.js - Herkesin (misafirlerin de) görebildiği sayfalar
 //  Not: Sadece onaylı (onayli: true) ürünler gösterilir.
 // ============================================================
-const { Op, Sequelize } = require("sequelize");
+const Sequelize = require("sequelize");
 const Urun = require("../models/urun");
 const Kategori = require("../models/kategori");
 const Kullanici = require("../models/kullanici");
@@ -11,14 +11,28 @@ const Siparis = require("../models/siparis");
 const Duyuru = require("../models/duyuru");
 const Soru = require("../models/soru");
 const Galeri = require("../models/galeri");
-const { onlineSayisi, buradayim } = require("../helpers/canli");
-const { yazi, tamSayi, aramaMetni } = require("../helpers/girdi");
-const { haritaGruplari, xmlTarih } = require("../helpers/harita");
+const canli = require("../helpers/canli");
+const girdi = require("../helpers/girdi");
+const harita = require("../helpers/harita");
 
-// Adresteki slug sadece küçük harf, rakam ve "-" olabilir (slugify böyle üretiyor).
+const Op = Sequelize.Op;   // Op.ne = eşit değil, Op.gt = büyüktür, Op.between = arasında ...
+
+// ================= ADRES KONTROLLERİ =================
+
+// Adresteki slug sadece küçük harf, rakam ve "-" olabilir (slugify böyle üretiyor), en fazla 150 karakter.
 // Başka bir şey gelirse (ör. %00 gibi garip karakterler) veritabanına hiç sormadan 404.
 function slugMu(slug) {
-  return /^[a-z0-9-]{1,150}$/.test(slug);
+  if (slug.length < 1 || slug.length > 150) {
+    return false;
+  }
+  for (const harf of slug) {
+    const kucukHarf = harf >= "a" && harf <= "z";
+    const rakam = harf >= "0" && harf <= "9";
+    if (!kucukHarf && !rakam && harf !== "-") {
+      return false;
+    }
+  }
+  return true;
 }
 
 // Ürün listelerinde sıralama seçenekleri (?sirala=...)
@@ -29,27 +43,58 @@ const SIRALAMALAR = {
   puan:   { ad: "En beğenilen",   sira: [["ortPuan", "DESC"], ["yorumSayisi", "DESC"]] },
 };
 
-// ---------- Ana sayfa (+ arama) ----------
-exports.anaSayfa = async (req, res, next) => {
+// ================= ANA SAYFA VE ARAMA =================
+
+// Verilen metinlerden herhangi birinde aranan kelime geçiyor mu? (Türkçe harf farkı gözetmeden)
+function metinlerdeGeciyor(metinler, aranan) {
+  for (const metin of metinler) {
+    if (girdi.aramaMetni(metin).includes(aranan)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Arama sonuçları (?q=kazak)
+// SQLite'ın LIKE'ı Türkçe harflerde büyük/küçük farkı gözetir ("çorap" yazınca "Çorap" çıkmaz).
+// Bu yüzden karşılaştırmayı JavaScript'te aramaMetni() ile yapıyoruz (helpers/girdi.js).
+async function aramaSonuclari(req, res, q) {
+  const aranan = girdi.aramaMetni(q);
+
+  // Ürün adında, açıklamasında ya da iplik türünde geçenler
+  const hepsi = await Urun.findAll({
+    where: { onayli: true },
+    include: Kullanici,
+    order: [["baslik", "ASC"]],
+  });
+  const urunler = [];
+  for (const u of hepsi) {
+    if (metinlerdeGeciyor([u.baslik, u.aciklama, u.iplik], aranan)) {
+      urunler.push(u);
+    }
+  }
+
+  // Mağaza adında ya da kullanıcı adında geçenler (mağazası olmayan üyeler çıkmaz), en fazla 8
+  const saticilar = await Kullanici.findAll({ where: { magazaAdi: { [Op.ne]: null } } });
+  const magazalar = [];
+  for (const k of saticilar) {
+    if (magazalar.length === 8) {
+      break;
+    }
+    if (metinlerdeGeciyor([k.magazaAdi, k.kullaniciAdi], aranan)) {
+      magazalar.push(k);
+    }
+  }
+
+  return res.render("arama", { q: q, urunler: urunler, magazalar: magazalar });
+}
+
+async function anaSayfa(req, res, next) {
   try {
     // Arama kutusundan geldiyse (?q=kazak) arama sonuçlarını göster
-    const q = yazi(req.query.q).slice(0, 100);
+    const q = girdi.yazi(req.query.q).slice(0, 100);
     if (q != "") {
-      // SQLite'ın LIKE'ı Türkçe harflerde büyük/küçük farkı gözetir ("çorap" yazınca "Çorap" çıkmaz).
-      // Bu yüzden karşılaştırmayı JavaScript'te aramaMetni() ile yapıyoruz (helpers/girdi.js).
-      const aranan = aramaMetni(q);
-      const geciyor = (...metinler) => metinler.some((m) => aramaMetni(m).includes(aranan));
-      const hepsi = await Urun.findAll({
-        where: { onayli: true },
-        include: Kullanici,
-        order: [["baslik", "ASC"]],
-      });
-      // Ürün adında, açıklamasında ya da iplik türünde geçenler
-      const urunler = hepsi.filter((u) => geciyor(u.baslik, u.aciklama, u.iplik));
-      // Mağaza adında ya da kullanıcı adında geçenler (mağazası olmayan üyeler çıkmaz)
-      const saticilar = await Kullanici.findAll({ where: { magazaAdi: { [Op.ne]: null } } });
-      const magazalar = saticilar.filter((k) => geciyor(k.magazaAdi, k.kullaniciAdi)).slice(0, 8);
-      return res.render("arama", { q: q, urunler: urunler, magazalar: magazalar });
+      return aramaSonuclari(req, res, q);
     }
 
     // Kategoriler ve her birinde kaç ürün olduğu
@@ -65,7 +110,11 @@ exports.anaSayfa = async (req, res, next) => {
       order: [["ortPuan", "DESC"], ["yorumSayisi", "DESC"]],
       limit: 4,
     });
-    const sonYorumlar = await Yorum.findAll({ include: [Kullanici, { model: Urun, where: { onayli: true } }], order: [["updatedAt", "DESC"]], limit: 3 });
+    const sonYorumlar = await Yorum.findAll({
+      include: [Kullanici, { model: Urun, where: { onayli: true } }],
+      order: [["updatedAt", "DESC"]],
+      limit: 3,
+    });
     const sonDuyuru = await Duyuru.findOne({ order: [["tarih", "DESC"]] });
 
     res.render("index", {
@@ -78,31 +127,76 @@ exports.anaSayfa = async (req, res, next) => {
   } catch (hata) {
     next(hata);
   }
-};
+}
 
-// ---------- Ürün listesi: bütün ürünler ya da bir kategori ----------
-exports.urunler = async (req, res, next) => {
+// ================= ÜRÜN LİSTESİ =================
+
+// Fiyat aralığı (?min=100&max=500) için where koşulu. Hiçbiri yoksa null.
+function fiyatKosulu(min, max) {
+  if (min > 0 && max > 0) {
+    return { [Op.between]: [min, max] };
+  }
+  if (min > 0) {
+    return { [Op.gte]: min };   // büyük eşit
+  }
+  if (max > 0) {
+    return { [Op.lte]: max };   // küçük eşit
+  }
+  return null;
+}
+
+// Sıralama (?sirala=ucuz). Listede yoksa "yeni".
+function siralamaSec(istenen) {
+  // Object.hasOwn: sadece listede gerçekten olan anahtarlar ("constructor" gibi gizli özellikler değil)
+  if (Object.hasOwn(SIRALAMALAR, istenen)) {
+    return istenen;
+  }
+  return "yeni";
+}
+
+// Sayfa numarası (?sayfa=2). Geçersizse 1.
+function sayfaNo(deger) {
+  const sayfa = girdi.tamSayi(deger);
+  // NaN > 0 da false olduğu için sayı olmayanlar da 1 olur.
+  // Çok büyük sayı SQL'de hataya yol açıyordu, 10000 sınırı bu yüzden.
+  if (sayfa > 0 && sayfa <= 10000) {
+    return sayfa;
+  }
+  return 1;
+}
+
+// Boş bırakılan (0 ya da geçersiz) fiyat kutusu sayfada boş görünsün
+function kutuDegeri(sayi) {
+  if (sayi > 0) {
+    return sayi;
+  }
+  return "";
+}
+
+// Bütün ürünler (/urunler) ya da bir kategori (/kategori/bere-ve-sapka)
+async function urunler(req, res, next) {
   try {
     const kosul = { onayli: true };
 
-    // Kategori sayfasıysa (/kategori/bere-ve-sapka)
+    // Kategori sayfasıysa
     let kategori = null;
     if (req.params.slug) {
-      if (!slugMu(req.params.slug)) return next();
+      if (!slugMu(req.params.slug)) {
+        return next();
+      }
       kategori = await Kategori.findOne({ where: { slug: req.params.slug } });
-      if (!kategori) return next();   // böyle kategori yok -> 404
+      if (!kategori) {
+        return next();   // böyle kategori yok -> 404
+      }
       kosul.kategoriId = kategori.id;
     }
 
-    // Fiyat aralığı (?min=100&max=500)
-    const min = tamSayi(req.query.min);
-    const max = tamSayi(req.query.max);
-    if (min > 0 && max > 0) {
-      kosul.fiyat = { [Op.between]: [min, max] };
-    } else if (min > 0) {
-      kosul.fiyat = { [Op.gte]: min };   // büyük eşit
-    } else if (max > 0) {
-      kosul.fiyat = { [Op.lte]: max };   // küçük eşit
+    // Fiyat aralığı
+    const min = girdi.tamSayi(req.query.min);
+    const max = girdi.tamSayi(req.query.max);
+    const fiyat = fiyatKosulu(min, max);
+    if (fiyat !== null) {
+      kosul.fiyat = fiyat;
     }
 
     // İplik türü (?iplik=Alpaka). Sadece listedeki değerler kabul edilir.
@@ -112,15 +206,11 @@ exports.urunler = async (req, res, next) => {
       kosul.iplik = iplik;
     }
 
-    // Sıralama (?sirala=ucuz)
-    let sirala = "yeni";
-    // Object.hasOwn: sadece listede gerçekten olan anahtarlar ("constructor" gibi gizli özellikler değil)
-    if (Object.hasOwn(SIRALAMALAR, yazi(req.query.sirala))) sirala = yazi(req.query.sirala);
+    const sirala = siralamaSec(girdi.yazi(req.query.sirala));
 
-    // Sayfalama (?sayfa=2). Her sayfada 24 ürün.
+    // Sayfalama: her sayfada 24 ürün
     const SAYFA_BASI = 24;
-    let sayfa = tamSayi(req.query.sayfa);
-    if (!(sayfa > 0) || sayfa > 10000) sayfa = 1;   // çok büyük sayı SQL'de hataya yol açıyordu
+    const sayfa = sayfaNo(req.query.sayfa);
 
     // findAndCountAll hem ürünleri (rows) hem toplam sayıyı (count) verir
     const sonuc = await Urun.findAndCountAll({
@@ -147,28 +237,60 @@ exports.urunler = async (req, res, next) => {
       sayfaSayisi: sayfaSayisi,
       sirala: sirala,
       SIRALAMALAR: SIRALAMALAR,
-      min: min > 0 ? min : "",
-      max: max > 0 ? max : "",
+      min: kutuDegeri(min),
+      max: kutuDegeri(max),
       iplik: iplik,
       IPLIKLER: Urun.IPLIKLER,
     });
   } catch (hata) {
     next(hata);
   }
-};
+}
 
-// ---------- Ürün sayfası ----------
-exports.urun = async (req, res, next) => {
+// ================= ÜRÜN SAYFASI =================
+
+// Onaysız ürünü sadece satıcısı ve admin görebilir
+function urunuGorebilirMi(urun, ben) {
+  if (urun.onayli) {
+    return true;
+  }
+  if (!ben) {
+    return false;
+  }
+  if (ben.id == urun.kullaniciId || ben.admin) {
+    return true;
+  }
+  return false;
+}
+
+// Benzer ürünler: aynı kategorideki diğer ürünlerden rastgele 8 tane.
+// Bu ürünün kendisi ve "mağazasından" bölümünde çıkanlar tekrar gösterilmez.
+async function benzerUrunler(urun, saticininDigerleri) {
+  const gosterilenler = [urun.id];
+  for (const u of saticininDigerleri) {
+    gosterilenler.push(u.id);
+  }
+  return Urun.findAll({
+    where: { onayli: true, kategoriId: urun.kategoriId, id: { [Op.notIn]: gosterilenler } },   // notIn = listede olmayan
+    include: Kullanici,
+    order: Sequelize.fn("RANDOM"),   // her açılışta farklı ürünler gelsin
+    limit: 8,
+  });
+}
+
+async function urunSayfasi(req, res, next) {
   try {
-    if (!slugMu(req.params.slug)) return next();
+    if (!slugMu(req.params.slug)) {
+      return next();
+    }
     const urun = await Urun.findOne({ where: { slug: req.params.slug }, include: [Kullanici, Kategori] });
-    if (!urun) return next();
+    if (!urun) {
+      return next();
+    }
 
-    // Onaysız ürünü sadece satıcısı ve admin görebilir
     const ben = req.session.kullanici;
-    if (!urun.onayli) {
-      if (!ben) return next();
-      if (ben.id != urun.kullaniciId && !ben.admin) return next();
+    if (!urunuGorebilirMi(urun, ben)) {
+      return next();
     }
 
     await urun.increment("goruntulenme"); // görüntülenme sayısı +1
@@ -178,26 +300,21 @@ exports.urun = async (req, res, next) => {
       include: Kullanici,
       limit: 4,
     });
-    // Benzer ürünler: aynı kategorideki diğer ürünlerden rastgele 8 tane.
-    // Bu ürünün kendisi ve yukarıdaki "mağazasından" bölümünde çıkanlar tekrar gösterilmez.
-    const gosterilenler = [urun.id];
-    for (const u of saticininDigerleri) gosterilenler.push(u.id);
-    const benzerler = await Urun.findAll({
-      where: { onayli: true, kategoriId: urun.kategoriId, id: { [Op.notIn]: gosterilenler } },   // notIn = listede olmayan
-      include: Kullanici,
-      order: Sequelize.fn("RANDOM"),   // her açılışta farklı ürünler gelsin
-      limit: 8,
-    });
-    const favoriSayisi = await urun.countFavorileyenler();
+    const benzerler = await benzerUrunler(urun, saticininDigerleri);
+    const favoriSayisi = await urun.countFavorileyenler();   // ilişki (belongsToMany) fonksiyonu
 
     // Giriş yapan üye bu ürünü teslim aldıysa yorum yazabilir
     let yorumYazabilir = false;
     let benimYorum = null;
     if (ben) {
       const teslimAldi = await Siparis.findOne({ where: { urunId: urun.id, aliciId: ben.id, durum: "teslim" } });
-      if (teslimAldi) yorumYazabilir = true;
+      if (teslimAldi) {
+        yorumYazabilir = true;
+      }
       for (const yorum of yorumlar) {
-        if (yorum.kullaniciId == ben.id) benimYorum = yorum;
+        if (yorum.kullaniciId == ben.id) {
+          benimYorum = yorum;
+        }
       }
     }
 
@@ -213,10 +330,11 @@ exports.urun = async (req, res, next) => {
   } catch (hata) {
     next(hata);
   }
-};
+}
 
-// ---------- Örgücüler (mağazalar) ----------
-exports.magazalar = async (req, res, next) => {
+// ================= MAĞAZALAR =================
+
+async function magazalarSayfasi(req, res, next) {
   try {
     // En az bir onaylı ürünü olan üyeler mağaza sayılır (include + required: true -> INNER JOIN)
     const magazalar = await Kullanici.findAll({
@@ -227,19 +345,28 @@ exports.magazalar = async (req, res, next) => {
   } catch (hata) {
     next(hata);
   }
-};
+}
 
-exports.magaza = async (req, res, next) => {
+async function magaza(req, res, next) {
   try {
-    if (!/^[a-zA-Z0-9_]{1,50}$/.test(req.params.kullaniciAdi)) return next();
+    // Mağaza adresindeki kullanıcı adı: 1-50 karakter, harf/rakam/_ (değilse veritabanına sormadan 404)
+    if (!girdi.kullaniciAdiMi(req.params.kullaniciAdi, 1, 50)) {
+      return next();
+    }
     const satici = await Kullanici.findOne({ where: { kullaniciAdi: req.params.kullaniciAdi } });
-    if (!satici) return next();
+    if (!satici) {
+      return next();
+    }
 
     // Onay bekleyen ürünleri sadece mağaza sahibi görür
     let kendisiMi = false;
-    if (req.session.isAuth && req.session.kullanici.id == satici.id) kendisiMi = true;
+    if (req.session.isAuth && req.session.kullanici.id == satici.id) {
+      kendisiMi = true;
+    }
     const kosul = { kullaniciId: satici.id };
-    if (!kendisiMi) kosul.onayli = true;
+    if (!kendisiMi) {
+      kosul.onayli = true;
+    }
     const urunler = await Urun.findAll({ where: kosul, include: Kullanici, order: [["createdAt", "DESC"]] });
 
     // Mağazanın ürünlerine yazılmış yorumlar (Yorum -> Urun JOIN, ürünün satıcısı bu kişi)
@@ -248,9 +375,13 @@ exports.magaza = async (req, res, next) => {
       order: [["updatedAt", "DESC"]],
     });
     let toplamPuan = 0;
-    for (const yorum of yorumlar) toplamPuan = toplamPuan + yorum.puan;
+    for (const yorum of yorumlar) {
+      toplamPuan = toplamPuan + yorum.puan;
+    }
     let ortalama = 0;
-    if (yorumlar.length > 0) ortalama = toplamPuan / yorumlar.length;
+    if (yorumlar.length > 0) {
+      ortalama = toplamPuan / yorumlar.length;
+    }
 
     const satisSayisi = await Siparis.count({ where: { saticiId: satici.id, durum: "teslim" } });
 
@@ -265,18 +396,23 @@ exports.magaza = async (req, res, next) => {
   } catch (hata) {
     next(hata);
   }
-};
+}
 
-// ---------- Galeri, duyurular ----------
+// ================= GALERİ, DUYURULAR =================
+
 // /galeri -> bütün fotoğraflar, /galeri?album=İplikler -> sadece o albüm
-exports.galeri = async (req, res, next) => {
+async function galeri(req, res, next) {
   try {
     // Albüm sadece listedekilerden biri olabilir, değilse hepsi gösterilir
     let album = "";
-    if (Galeri.ALBUMLER.includes(req.query.album)) album = req.query.album;
+    if (Galeri.ALBUMLER.includes(req.query.album)) {
+      album = req.query.album;
+    }
 
     const kosul = {};
-    if (album) kosul.album = album;
+    if (album) {
+      kosul.album = album;
+    }
     const resimler = await Galeri.findAll({
       where: kosul,
       include: Kullanici,              // fotoğraf bir örgücüye aitse mağaza adı da gelsin
@@ -286,7 +422,8 @@ exports.galeri = async (req, res, next) => {
     // Albüm düğmelerinde kaç fotoğraf olduğunu yazmak için
     const albumler = [];
     for (const ad of Galeri.ALBUMLER) {
-      albumler.push({ ad: ad, sayi: await Galeri.count({ where: { album: ad } }) });
+      const sayi = await Galeri.count({ where: { album: ad } });
+      albumler.push({ ad: ad, sayi: sayi });
     }
     const toplam = await Galeri.count();
 
@@ -294,44 +431,54 @@ exports.galeri = async (req, res, next) => {
   } catch (hata) {
     next(hata);
   }
-};
+}
 
-exports.duyurular = async (req, res, next) => {
+async function duyurularSayfasi(req, res, next) {
   try {
     const duyurular = await Duyuru.findAll({ order: [["tarih", "DESC"]] });
     res.render("duyurular", { duyurular: duyurular });
   } catch (hata) {
     next(hata);
   }
-};
+}
 
-exports.duyuru = async (req, res, next) => {
+async function duyuruSayfasi(req, res, next) {
   try {
-    if (!slugMu(req.params.slug)) return next();
+    if (!slugMu(req.params.slug)) {
+      return next();
+    }
     const duyuru = await Duyuru.findOne({ where: { slug: req.params.slug } });
-    if (!duyuru) return next();
+    if (!duyuru) {
+      return next();
+    }
     res.render("duyuru", { duyuru: duyuru });
   } catch (hata) {
     next(hata);
   }
-};
+}
 
-// ---------- S.S.S. ----------
-exports.sss = async (req, res, next) => {
+// ================= S.S.S. =================
+
+async function sss(req, res, next) {
   try {
     const sorular = await Soru.findAll({ where: { yayinda: true }, order: [["id", "ASC"]] });
     res.render("sss", { sorular: sorular });
   } catch (hata) {
     next(hata);
   }
-};
+}
 
 // Ziyaretçi soru gönderir -> admin cevaplayana kadar yayınlanmaz
-exports.soruGonder = async (req, res, next) => {
+async function soruGonder(req, res, next) {
   try {
-    const soru = yazi(req.body.soru);
+    const soru = girdi.yazi(req.body.soru);
+
     // Aynı oturumdan 30 saniyede bir soru (art arda yüzlerce soru gönderilmesin)
-    const bekle = req.session.sonSoru && Date.now() - req.session.sonSoru < 30 * 1000;
+    let bekle = false;
+    if (req.session.sonSoru && Date.now() - req.session.sonSoru < 30 * 1000) {
+      bekle = true;
+    }
+
     if (soru.length < 5) {
       req.session.mesaj = { tur: "hata", metin: "Soru en az 5 karakter olmalı." };
     } else if (soru.length > 500) {
@@ -347,12 +494,14 @@ exports.soruGonder = async (req, res, next) => {
   } catch (hata) {
     next(hata);
   }
-};
+}
 
-// ---------- Site haritası ----------
+// ================= SİTE HARİTASI =================
+
 // Site haritası sayfası (ziyaretçiler için): sitenin ağacı, alt dallar açılıp kapanır
-exports.siteHaritasi = async (req, res, next) => {
+async function siteHaritasi(req, res, next) {
   try {
+    // required: false -> ürünü olmayan kategoriler de gelsin (LEFT JOIN)
     const kategoriler = await Kategori.findAll({
       include: { model: Urun, where: { onayli: true }, required: false },
       order: [["id", "ASC"], [Urun, "baslik", "ASC"]],
@@ -362,29 +511,54 @@ exports.siteHaritasi = async (req, res, next) => {
       order: [["kullaniciAdi", "ASC"]],
     });
     const duyurular = await Duyuru.findAll({ order: [["tarih", "DESC"]] });
+
     // Galeri: albümlere göre fotoğraflar (ağaçta Galeri > albüm > fotoğraflar)
     const albumler = [];
     for (const ad of Galeri.ALBUMLER) {
-      albumler.push({ ad: ad, resimler: await Galeri.findAll({ where: { album: ad }, order: [["id", "DESC"]] }) });
+      const resimler = await Galeri.findAll({ where: { album: ad }, order: [["id", "DESC"]] });
+      albumler.push({ ad: ad, resimler: resimler });
     }
     res.render("site-haritasi", { kategoriler: kategoriler, magazalar: magazalar, duyurular: duyurular, albumler: albumler });
   } catch (hata) {
     next(hata);
   }
-};
+}
 
-// XML'e yazılan metinde & < > " ' işaretleri kaçırılmalı (yoksa XML bozulur)
+// XML'e yazılan metinde & < > " ' işaretleri kaçırılmalı (yoksa XML bozulur).
+// "&" en başta değiştirilmeli: yoksa sonradan eklenen "&lt;" içindeki "&" de değişirdi.
 function xmlKacir(metin) {
-  return String(metin).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  let sonuc = String(metin);
+  sonuc = sonuc.replaceAll("&", "&amp;");
+  sonuc = sonuc.replaceAll("<", "&lt;");
+  sonuc = sonuc.replaceAll(">", "&gt;");
+  sonuc = sonuc.replaceAll('"', "&quot;");
+  sonuc = sonuc.replaceAll("'", "&apos;");
+  return sonuc;
+}
+
+// Bir adresin <url> bloğu
+function xmlUrl(site, adres) {
+  let xml = "  <url>\n";
+  xml = xml + "    <loc>" + xmlKacir(site + adres.yol) + "</loc>\n";
+  if (adres.tarih) {
+    xml = xml + "    <lastmod>" + harita.xmlTarih(adres.tarih) + "</lastmod>\n";
+  }
+  xml = xml + "    <changefreq>" + adres.siklik + "</changefreq>\n";
+  xml = xml + "    <priority>" + adres.oncelik + "</priority>\n";
+  xml = xml + "  </url>\n";
+  return xml;
 }
 
 // /sitemap.xml: arama motorları için (sitemaps.org biçimi).
 // Tarayıcıda açılınca düz kod gibi görünmesin diye XML'e public/js/sitemap.js bağlı: betik <url>'leri okuyup
 // tablo olarak çizer (Chrome 156'dan beri XSL ile süsleme çalışmıyor). Arama motorları betiği çalıştırmaz.
-exports.sitemapXml = async (req, res, next) => {
+async function sitemapXml(req, res, next) {
   try {
-    const site = process.env.SITE_ADRESI || req.protocol + "://" + req.get("host");
-    const gruplar = await haritaGruplari();
+    let site = process.env.SITE_ADRESI;
+    if (!site) {
+      site = req.protocol + "://" + req.get("host");   // "http://localhost:3000"
+    }
+    const gruplar = await harita.haritaGruplari();
 
     let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
     xml = xml + "<!-- İlmek site haritası (arama motorları için) -->\n";
@@ -393,13 +567,8 @@ exports.sitemapXml = async (req, res, next) => {
     xml = xml + '  <script xmlns="http://www.w3.org/1999/xhtml" src="/js/sitemap.js"></script>\n';
     for (const grup of gruplar) {
       xml = xml + "\n  <!-- " + grup.ad + " (" + grup.adresler.length + ") -->\n";
-      for (const a of grup.adresler) {
-        xml = xml + "  <url>\n";
-        xml = xml + "    <loc>" + xmlKacir(site + a.yol) + "</loc>\n";
-        if (a.tarih) xml = xml + "    <lastmod>" + xmlTarih(a.tarih) + "</lastmod>\n";
-        xml = xml + "    <changefreq>" + a.siklik + "</changefreq>\n";
-        xml = xml + "    <priority>" + a.oncelik + "</priority>\n";
-        xml = xml + "  </url>\n";
+      for (const adres of grup.adresler) {
+        xml = xml + xmlUrl(site, adres);
       }
     }
     xml = xml + "</urlset>\n";
@@ -407,11 +576,30 @@ exports.sitemapXml = async (req, res, next) => {
   } catch (hata) {
     next(hata);
   }
-};
+}
 
-// ---------- Nabız: public/js/site.js 15 saniyede bir çağırır ----------
+// ================= NABIZ =================
+// public/js/site.js 15 saniyede bir çağırır.
 // Ziyaretçi sayfada durduğu sürece "çevrimiçi" sayılsın diye. Cevapta güncel online sayısı döner.
-exports.nabiz = (req, res) => {
-  buradayim(req);   // giriş yaptıysa hesabıyla, yoksa misafir olarak "şu an burada"
-  res.json({ online: onlineSayisi() });
+function nabiz(req, res) {
+  canli.buradayim(req);   // giriş yaptıysa hesabıyla, yoksa misafir olarak "şu an burada"
+  res.json({ online: canli.onlineSayisi() });
+}
+
+// Sol taraf route'ların kullandığı ad (controllerUser.urun), sağ taraf bu dosyadaki fonksiyon.
+// Bazılarının adı farklı: fonksiyonun içinde aynı adlı bir değişken var (const urun = ...), karışmasın.
+module.exports = {
+  anaSayfa: anaSayfa,
+  urunler: urunler,
+  urun: urunSayfasi,
+  magazalar: magazalarSayfasi,
+  magaza: magaza,
+  galeri: galeri,
+  duyurular: duyurularSayfasi,
+  duyuru: duyuruSayfasi,
+  sss,
+  soruGonder,
+  siteHaritasi,
+  sitemapXml,
+  nabiz,
 };

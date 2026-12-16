@@ -45,4 +45,8 @@ function onlineSayisi() {
   return sayi;
 }
 
-module.exports = { buradayim, ayril, onlineSayisi };
+module.exports = {
+  buradayim: buradayim,
+  ayril: ayril,
+  onlineSayisi: onlineSayisi,
+};
