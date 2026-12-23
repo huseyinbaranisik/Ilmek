@@ -23,10 +23,10 @@
   </form>
 </div>
 
-<div class="galeri-izgara">
+<div class="galeri-izgara" id="galeri">
   <% resimler.forEach(r => { %>
     <div class="galeri-kart">
-      <img src="<%= r.resim %>" alt="<%= r.aciklama %>" loading="lazy">
+      <a href="#resim-<%= r.id %>"><img src="<%= r.resim %>" alt="<%= r.aciklama %>" loading="lazy"></a>
       <span class="galeri-alt">
         <span class="galeri-album"><%= r.album %></span>
         <% if (r.kullanici) { %><span class="soluk"><%= r.kullanici.magazaAdi || r.kullanici.kullaniciAdi %></span><% } %>
@@ -41,4 +41,5 @@
     </div>
   <% }) %>
 </div>
+<%- include('../partials/galeri-buyuk', { resimler }) %>
 <%- include('../partials/alt') %>
