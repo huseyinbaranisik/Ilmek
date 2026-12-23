@@ -1,9 +1,7 @@
-<%# Ürün kartı. u = ürün (u.kullanici = satıcı). Ana sayfa, kategori, mağaza, favoriler sayfalarında kullanılır. %>
 <div class="urun-kart">
   <div class="urun-resim">
     <a href="/urun/<%= u.slug %>"><img src="<%= u.resim %>" alt="<%= u.baslik %>" loading="lazy"></a>
     <% if (kullanici && kullanici.id !== u.kullaniciId) { %>
-      <!-- Kalp: site.js tıklanınca favoriye ekler ya da çıkarır -->
       <button class="kalp" data-favori="<%= u.id %>" aria-label="Favorilere ekle"><i class="bi bi-heart"></i></button>
     <% } %>
     <% if (!u.onayli) { %><span class="etiket-kose onay">Onay bekliyor</span>

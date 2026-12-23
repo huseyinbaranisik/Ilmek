@@ -8,23 +8,20 @@
   <link rel="icon" href="/img/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/vendor/icons/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="/vendor/inter/index.css"><!-- gövde yazısı -->
-  <link rel="stylesheet" href="/vendor/fraunces/index.css"><!-- başlıklar -->
+  <link rel="stylesheet" href="/vendor/inter/index.css">
+  <link rel="stylesheet" href="/vendor/fraunces/index.css">
   <link rel="stylesheet" href="/css/stil.css">
   <script>
-    // Koyu tema: sayfa çizilmeden ÖNCE uygulanır, yoksa sayfa bir an beyaz yanıp söner.
-    // Seçim localStorage'da "tema" adıyla durur; hiç seçilmediyse bilgisayarın ayarına bakılır.
     var tema = localStorage.getItem('tema');
     if (!tema) tema = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'koyu' : 'acik';
     if (tema === 'koyu') {
       document.documentElement.setAttribute('data-tema', 'koyu');
-      document.documentElement.setAttribute('data-bs-theme', 'dark');   // Bootstrap'in açılır menüleri de koyu olsun
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
     }
   </script>
 </head>
 <body>
 
-<!-- ===== ÜST MENÜ: Bootstrap navbar. Telefonda sağdaki düğmeyle açılıp kapanır (navbar-toggler + collapse) ===== -->
 <header class="site-ust">
   <nav class="navbar navbar-expand-lg">
     <div class="container">
@@ -42,10 +39,8 @@
           <input type="search" name="q" placeholder="Kazak, bere, amigurumi, örgücü..." value="<%= typeof q !== 'undefined' ? q : '' %>" aria-label="Ara">
         </form>
         <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
-          <!-- Açık / koyu tema düğmesi: site.js tıklanınca temayı değiştirir -->
           <li class="nav-item"><button type="button" class="tema-dugme" id="tema-dugme" aria-label="Koyu / açık tema" title="Koyu / açık tema"><i class="bi bi-moon"></i><i class="bi bi-sun"></i></button></li>
           <li class="nav-item"><a class="nav-link <%= yol === '/magazalar' ? 'active' : '' %>" href="/magazalar"><i class="bi bi-shop"></i> Örgücüler</a></li>
-          <!-- Sepet: içindeki ürün sayısını site.js tarayıcıdaki sepetten okuyup yazar -->
           <li class="nav-item"><a class="nav-link <%= yol === '/sepet' ? 'active' : '' %>" href="/sepet"><i class="bi bi-bag"></i> Sepet <span class="rozet kiremit-rozet" id="sepet-sayi" hidden>0</span></a></li>
           <% if (kullanici) { %>
             <li class="nav-item"><a class="nav-link <%= yol === '/hesap/favorilerim' ? 'active' : '' %>" href="/hesap/favorilerim"><i class="bi bi-heart"></i> Favoriler</a></li>
@@ -70,7 +65,6 @@
                   <li><a class="dropdown-item" href="/hesap/urunlerim"><i class="bi bi-grid"></i> Ürünlerim</a></li>
                   <li><a class="dropdown-item" href="/magaza/<%= kullanici.ad %>"><i class="bi bi-shop-window"></i> Mağaza sayfam</a></li>
                 <% } else { %>
-                  <!-- Mağazası yok: satmak için admin onayı gerekiyor -->
                   <li><a class="dropdown-item" href="/hesap/magaza-basvuru"><i class="bi bi-shop"></i> Mağaza aç</a></li>
                 <% } %>
                 <% if (kullanici.admin) { %>
@@ -101,7 +95,6 @@
     </div>
   </nav>
 
-  <!-- Kategori şeridi: telefonda yana kaydırılır -->
   <div class="kategori-serit">
     <div class="container">
       <a href="/urunler" class="<%= yol === '/urunler' ? 'aktif' : '' %>"><i class="bi bi-grid-3x3-gap"></i> Tüm örgüler</a>

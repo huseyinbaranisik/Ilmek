@@ -1,13 +1,6 @@
-// ============================================================
-//  test/test.mjs - Uçtan uca test (misafir, üye, satıcı, admin akışları; sepet ve ödeme dahil)
-//  Kullanım: 1) ilmek.db'yi silip sunucuyu başlat (npm start)  2) başka terminalde: npm test
-//  Test "testuye" adında yeni bir üye oluşturduğu için her seferinde boş veritabanında çalıştırılmalı.
-//  Node'un kendi fetch fonksiyonuyla siteyi gerçek bir kullanıcı gibi gezer, sonucu kontrol eder.
-// ============================================================
 const B = process.env.ADRES || 'http://localhost:3000';
 let hataSayisi = 0;
 
-// Kendi çerezini (oturumunu) tutan küçük bir tarayıcı
 function istemci() {
   let cerez = '';
   async function istek(yol, opt = {}) {
@@ -26,15 +19,11 @@ function istemci() {
 }
 const sonuc = (ad, ok, ek = '') => { if (!ok) hataSayisi++; console.log((ok ? 'OK  ' : 'HATA') + ' ' + ad + ' ' + ek); };
 const urunId = async (c, slug) => (await c.istek('/urun/' + slug)).metin.match(/data-urun="(\d+)"/)[1];
-// 1x1 piksellik PNG resim (ürün resmi yükleme testi için)
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
-
-// ---------- Çevrimiçi sayısı: oturum değil kişi sayılır ----------
-// En başta: sonraki testlerin girişleri 60 saniye sonra listeden düşüp sayıyı değiştirmesin
 const nabizAt = async (c) => (await c.json('/api/nabiz', await c.token())).online;
 const misafir = istemci();
-const o0 = await nabizAt(misafir);                     // misafir sayfayı açtı
+const o0 = await nabizAt(misafir);
 await istemci().istek('/'); await istemci().istek('/urunler');
 const o1 = await nabizAt(misafir);
 sonuc('nabız göndermeyen istekler (bot, çerezsiz) çevrimiçi sayılmaz', o1 === o0, o0 + ' -> ' + o1);
@@ -45,14 +34,11 @@ const ikinciTarayici = istemci(); await ikinciTarayici.giris('elif', '123456');
 const o3 = await nabizAt(ikinciTarayici);
 sonuc('aynı hesap iki tarayıcıda 1 kişi', o3 === o2, o2 + ' -> ' + o3);
 await misafir.form('/auth/cikis', {}, await misafir.token());
-// Çıkış hesabı listeden siler; aynı hesap başka tarayıcıda açıksa bir sonraki nabızda (15 sn) geri gelir
 sonuc('aynı hesabın diğer tarayıcısı nabızla tekrar sayılır', await nabizAt(ikinciTarayici) === o3);
 const digerHesap = istemci(); await digerHesap.giris('mehmet', '123456');
 const o4 = await nabizAt(digerHesap);
 sonuc('başka hesap girince 1 artar', o4 === o3 + 1, o3 + ' -> ' + o4);
 
-
-// ================= MİSAFİR =================
 const m = istemci();
 let tk = await m.token();
 let r = await m.istek('/hesap/urunlerim');
@@ -64,7 +50,6 @@ sonuc('CSRF yok -> 403', r.durum === 403);
 sonuc('onaysız ürün misafire görünmez (404)', (await m.istek('/urun/orgu-yastik-kilifi')).durum === 404);
 let sayfa = (await m.istek('/kategori/bere-ve-sapka')).metin;
 sonuc('kategori sayfası (slug, & -> ve)', sayfa.includes('/urun/el-orgusu-bere') && !sayfa.includes('/urun/bebek-patigi'));
-// Sayfadaki kartların fiyatlarını sırayla al ("1.250 ₺" -> 1250)
 const fiyatlar = (html) => [...html.matchAll(/class="fiyat">([\d.]+) ₺/g)].map(x => Number(x[1].replace(/\./g, '')));
 sayfa = (await m.istek('/urunler?sirala=ucuz')).metin;
 let f = fiyatlar(sayfa);
@@ -72,14 +57,12 @@ sonuc('sıralama: en ucuz önce', f.length > 0 && f.every((x, i) => i === 0 || f
 sayfa = (await m.istek('/urunler?min=1000')).metin;
 f = fiyatlar(sayfa);
 sonuc('fiyat filtresi (en az 1000)', f.length > 0 && f.every(x => x >= 1000) && !sayfa.includes('/urun/bebek-patigi'));
-// Sayfalama: 24'er ürün, 2. sayfa farklı ürünler, son sayfadan sonrası boş
 const kartlar = (html) => [...html.matchAll(/<a href="(\/urun\/[^"]+)" class="urun-ad"/g)].map(x => x[1]);
 const s1 = kartlar((await m.istek('/urunler')).metin);
 sayfa = (await m.istek('/urunler?sayfa=2')).metin;
 const s2 = kartlar(sayfa);
 sonuc('sayfalama: sayfa başına 24 ürün, 2. sayfa farklı', s1.length === 24 && s2.length === 24 && !s2.some(x => s1.includes(x)) && sayfa.includes('class="sayfalama"'));
 sonuc('sayfalama: olmayan sayfa boş liste', kartlar((await m.istek('/urunler?sayfa=99')).metin).length === 0);
-// Her kategoride en az 20 ürün var (toplam yazısından okunur)
 let azKategori = [];
 for (const k of ['bere-ve-sapka', 'atki-ve-sal', 'kazak-ve-hirka', 'bebek-orguleri', 'amigurumi', 'ev-ve-dekor', 'corap-ve-eldiven', 'canta-ve-aksesuar']) {
   const adet = Number(((await m.istek('/kategori/' + k)).metin.match(/(\d+) el örgüsü ürün/) || [0, 0])[1]);
@@ -102,7 +85,6 @@ const harita = (await m.istek('/site-haritasi')).metin;
 sonuc('site haritası ağacında dallar açılıp kapanır (<details>)', (harita.match(/<details class="dal"/g) || []).length === 14 && harita.includes('data-harita="ac"'));
 sonuc('site haritasında galeri albümleri ve fotoğrafları', harita.includes('class="harita-resimler"') && /\/galeri\?album=[^"]+#resim-\d+/.test(harita));
 
-// Ziyaretçi sayacı: aynı IP günde bir kez sayılır. Yeni oturum (gir-çık, çerez silme) sayacı artırmaz.
 const sayacOku = async (c) => Number((await c.istek('/')).metin.match(/<b>([\d.]+)<\/b> ziyaretçi/)[1].replace(/\./g, ''));
 const sayac1 = await sayacOku(istemci());
 const gc = istemci(); await gc.giris('can', '123456');
@@ -110,7 +92,6 @@ const ctk = await gc.token(); await gc.form('/auth/cikis', {}, ctk);
 await gc.giris('can', '123456');
 const sayac2 = await sayacOku(istemci());
 sonuc('gir-çık ve yeni oturum ziyaretçi sayacını artırmaz', sayac1 >= 1 && sayac2 === sayac1, sayac1 + ' -> ' + sayac2);
-// Benzer ürünler: aynı kategoriden, ürünün kendisi ve "mağazasından" bölümündekiler tekrar etmez
 sayfa = (await m.istek('/urun/amigurumi-tavsan')).metin;
 const [ustKisim, benzerKismi = ''] = sayfa.split('Benzer ürünler');
 const magazaKismi = kartlar(ustKisim.split('mağazasından')[1] || '');
@@ -120,19 +101,16 @@ sonuc('benzer ürünler aynı kategoriden, tekrar yok',
   benzerler.length === 8 && benzerler.every(x => amigurumiler.includes(x)) && !benzerler.includes('/urun/amigurumi-tavsan') && !benzerler.some(x => magazaKismi.includes(x)),
   benzerler.length + ' benzer');
 
-// Giriş: kullanıcı adında büyük harf ve boşluk sorun olmamalı (telefon klavyesi "Can " yazabilir)
 r = await istemci().giris(' Can ', '123456');
 sonuc('girişte büyük/küçük harf ve boşluk önemsiz', r.durum === 302 && r.yer === '/', r.yer);
 r = await istemci().giris('Can', 'yanlis99');
 sonuc('yanlış şifreyle giriş olmuyor', r.durum === 200 && r.metin.includes('hatalı'));
 
-// ================= YENİ ÜYE (alıcı + satıcı) =================
 const u = istemci();
 tk = await u.token('/auth/kayit');
 r = await u.form('/auth/kayit', { kullaniciAdi: 'testuye', sifre: 'abcdef' }, tk);
 sonuc('kayıt', r.durum === 302 && r.yer === '/', r.yer);
 
-// Mağaza başvurusu: yeni üye ürün ekleyemez, önce admin onayı gerekir
 r = await u.istek('/hesap/urun/yeni');
 sonuc('mağazası olmayan ürün formuna giremez -> başvuru', r.durum === 302 && r.yer === '/hesap/magaza-basvuru', r.yer);
 sonuc('menüde "Ürün ekle" yerine "Mağaza aç"', (await u.istek('/')).metin.includes('href="/hesap/magaza-basvuru" class="btn-turuncu"'));
@@ -156,7 +134,6 @@ const ady = istemci();
 await ady.giris('admin', 'admin123');
 let bsayfa = (await ady.istek('/admin/basvurular')).metin;
 sonuc('admin başvuruları görür (seed + yeni)', bsayfa.includes('Test Atölye') && bsayfa.includes("Can&#39;ın Örgüleri"));
-// Başvurunun id'si: adının geçtiği yerden sonraki ilk "onayla" adresi
 const basvuruIdBul = ad => bsayfa.slice(bsayfa.indexOf(ad)).match(/\/admin\/basvurular\/(\d+)\/onayla/)[1];
 const testBasvuruId = basvuruIdBul('Test Atölye');
 const canBasvuruId = basvuruIdBul('Can&#39;ın Örgüleri');
@@ -174,7 +151,6 @@ sonuc('reddedilen üye nedeni görür', (await cg.istek('/hesap/magaza-basvuru')
 sonuc('onay ve red işlem kaydında', (await ady.istek('/admin/kayitlar')).metin.includes('Mağaza onayı'));
 sonuc('onaylanan üyenin menüsünde "Ürün ekle"', (await u.istek('/')).metin.includes('href="/hesap/urun/yeni" class="btn-turuncu"'));
 
-// Ürün ekleme: resimli form (multipart), CSRF anahtarı adreste
 tk = await u.token('/hesap/urun/yeni');
 const kategoriId = (await u.istek('/hesap/urun/yeni')).metin.match(/<option value="(\d+)"/)[1];
 const fd = new FormData();
@@ -190,9 +166,8 @@ const yeniSlug = sayfa.match(/href="\/urun\/(test-bere[^"]*)"/)[1];
 sonuc('yüklenen resim /img/yuklenen/ adresinde', /\/img\/yuklenen\/\d+-\d+\.png/.test(sayfa));
 sonuc('onaysız ürün misafire görünmez', (await m.istek('/urun/' + yeniSlug)).durum === 404);
 
-// ================= SEPET VE ÖDEME =================
-const patikId = Number(await urunId(m, 'bebek-patigi'));      // Minik İlmek (zeynep), 220 ₺, stok 8
-const corapId = Number(await urunId(m, 'cizgili-yun-corap')); // Elif Örgü Evi, 240 ₺
+const patikId = Number(await urunId(m, 'bebek-patigi'));
+const corapId = Number(await urunId(m, 'cizgili-yun-corap'));
 const kart = { kartSahibi: 'TEST KART', kartNo: '4242 4242 4242 4242', sonKullanma: '12/30', cvv: '123' };
 const adresBilgisi = { adSoyad: 'Misafir Alıcı', telefon: '0555 111 22 33', eposta: 'misafir@test.com', adres: 'Deneme Mah. Test Sok. No:5 Ankara' };
 const sepetYaz = liste => JSON.stringify(liste);
@@ -200,7 +175,6 @@ const sepetYaz = liste => JSON.stringify(liste);
 let j = JSON.parse((await m.istek('/api/sepet?idler=' + patikId + ',' + corapId)).metin);
 sonuc('sepet API ürün bilgilerini veriyor', j.length === 2 && j.some(x => x.fiyat === 220));
 
-// Misafir: hatalı bilgiler
 tk = await m.token('/odeme');
 r = await m.form('/odeme', { sepet: sepetYaz([{ id: patikId, adet: 1 }]), ...adresBilgisi, ...kart, kartNo: '1234' }, tk);
 sonuc('hatalı kart numarası reddedildi', r.durum === 200 && r.metin.includes('16 haneli'));
@@ -213,7 +187,6 @@ sonuc('boş sepet reddedildi', r.metin.includes('Sepetiniz boş'));
 r = await m.form('/odeme', { sepet: sepetYaz([{ id: patikId, adet: 1 }]), ...kart }, tk);
 sonuc('misafir adres yazmadan ödeyemez', r.metin.includes('Ad soyad yazın') && r.metin.includes('Teslimat adresini'));
 
-// Misafir: başarılı ödeme. Tarayıcıdan "fiyat: 1" gönderilse bile fiyat veritabanından alınır.
 r = await m.form('/odeme', { sepet: sepetYaz([{ id: patikId, adet: 2, fiyat: 1 }, { id: corapId, adet: 1 }]), ...adresBilgisi, ...kart, aliciNotu: 'Mavi olsun' }, tk);
 sonuc('misafir ödemesi -> sipariş sayfası', r.durum === 302 && r.yer.startsWith('/siparis/IL-'), r.yer);
 const misafirNo = r.yer.split('/')[2].split('?')[0];
@@ -227,7 +200,6 @@ sonuc('sorgulama: yanlış e-posta reddedildi', r.metin.includes('bulunamadı'))
 r = await baska.istek('/siparis-sorgula?no=' + misafirNo + '&eposta=misafir@test.com');
 sonuc('sorgulama: numara + e-posta doğru -> sipariş', r.durum === 302 && (await baska.istek(r.yer)).metin.includes('Misafir Alıcı'));
 
-// Üye: ilk alışverişte adres sorulur ve hesabına kaydedilir, sonra sadece kart bilgisi
 tk = await u.token('/odeme');
 sonuc('üye ilk alışverişte adres formunu görüyor', (await u.istek('/odeme')).metin.includes('name="adres"'));
 r = await u.form('/odeme', { sepet: sepetYaz([{ id: patikId, adet: 1 }]), adSoyad: 'Test Üye', telefon: '05001112233', eposta: 'uye@test.com', adres: 'Üye Mah. Test Sok. No:9 Ankara', ...kart }, tk);
@@ -242,7 +214,6 @@ sonuc('siparişlerimde "Hazırlanıyor"', sayfa.includes(uyeNo) && sayfa.include
 r = await u.form('/hesap/yorum/' + patikId, { puan: 5, metin: 'erken yorum' }, tk);
 sonuc('teslim almadan yorum yazılamaz', (await u.istek(r.yer)).metin.includes('Sadece teslim aldığınız'));
 
-// Favori
 j = await u.json('/hesap/favori/' + patikId, tk);
 sonuc('favoriye ekle (JSON)', j.favori === true);
 sonuc('favorilerimde görünüyor', (await u.istek('/hesap/favorilerim')).metin.includes('/urun/bebek-patigi'));
@@ -252,13 +223,11 @@ r = await m.istek('/hesap/favori/' + patikId, { method: 'POST', headers: { 'x-cs
 sonuc('misafir favorileyemez -> girişe', r.durum === 302 && r.yer.startsWith('/auth/giris'));
 sonuc('üye admin paneline giremez (403)', (await u.istek('/admin')).durum === 403);
 
-// ================= SATICI (zeynep) =================
 const z = istemci();
 await z.giris('zeynep', '123456');
 sayfa = (await z.istek('/hesap/gelen-siparisler')).metin;
 sonuc('satıcıya üye ve misafir siparişi geldi', sayfa.includes('Test Üye') && sayfa.includes('Misafir Alıcı') && sayfa.includes('Mavi olsun'));
 sonuc('ödemeyle stoktan düştü (8 - 2 - 1 = 5)', (await z.istek('/urun/bebek-patigi')).metin.includes('Stok: <b>5</b>'));
-// Üyenin siparişi en yeni, sayfada ilk sırada
 const siparisId = sayfa.match(/\/hesap\/siparis\/(\d+)\/durum/)[1];
 tk = await z.token('/hesap/gelen-siparisler');
 r = await z.form('/hesap/siparis/' + siparisId + '/durum', { durum: 'teslim' }, tk);
@@ -269,14 +238,12 @@ await z.form('/hesap/siparis/' + siparisId + '/durum', { durum: 'kargoda' }, tk)
 await z.form('/hesap/siparis/' + siparisId + '/durum', { durum: 'teslim' }, tk);
 sonuc('alıcı "Teslim edildi" görüyor', (await u.istek('/hesap/siparislerim')).metin.includes('Teslim edildi'));
 
-// Teslimden sonra yorum
 tk = await u.token('/urun/bebek-patigi');
 r = await u.form('/hesap/yorum/' + patikId, { puan: 3, metin: 'Güzel ama <b>biraz</b> küçük' }, tk);
 sonuc('teslimden sonra yorum yazıldı', r.yer.startsWith('/urun/bebek-patigi'), r.yer);
 sayfa = (await m.istek('/urun/bebek-patigi')).metin;
 sonuc('yorum görünüyor ve ortalama güncellendi (5 ve 3 -> 4.0)', sayfa.includes('&lt;b&gt;biraz&lt;/b&gt;') && sayfa.includes('<b>4.0</b>'));
 
-// ================= ADMİN =================
 const a = istemci();
 r = await a.giris('admin', 'yanlis');
 sonuc('yanlış şifre reddedildi', r.durum === 200 && r.metin.includes('hatalı'));
@@ -297,8 +264,6 @@ sonuc('admin siparişler', (await a.istek('/admin/siparisler')).metin.includes('
 sayfa = (await a.istek('/admin')).metin;
 sonuc('admin panelinde ciro ve durumlar', sayfa.includes('Toplam satış') && sayfa.includes('Siparişlerin durumu'));
 
-// ================= GALERİ =================
-// Kartlardaki albüm etiketlerini say: { "İplikler": 9, ... }
 const albumSay = (html) => { const s = {}; for (const x of html.matchAll(/class="galeri-album">([^<]+)</g)) s[x[1]] = (s[x[1]] || 0) + 1; return s; };
 sayfa = (await m.istek('/galeri')).metin;
 let say = albumSay(sayfa);
@@ -311,7 +276,6 @@ sonuc('galeri: albüm süzgeci (sadece İplikler)', JSON.stringify(say) === '{"�
 say = albumSay((await m.istek('/galeri?album=olmayan')).metin);
 sonuc('galeri: olmayan albüm -> hepsi', Object.values(say).reduce((t, x) => t + x, 0) === 27);
 
-// Admin resim yükler (albüm + örgücü), sonra siler: dosya da klasörden silinmeli
 tk = await a.token('/admin/galeri');
 sayfa = (await a.istek('/admin/galeri')).metin;
 const elifId = sayfa.match(/<option value="(\d+)">Elif Örgü Evi</)[1];
@@ -327,15 +291,13 @@ const gfd2 = new FormData();
 gfd2.append('aciklama', 'Albümsüz'); gfd2.append('resim', new Blob([PNG], { type: 'image/png' }), 'kare.png');
 r = await a.istek('/admin/galeri?_csrf=' + encodeURIComponent(tk), { method: 'POST', body: gfd2 });
 sonuc('galeri: albüm seçilmeden eklenmez', (await a.istek('/admin/galeri')).metin.includes('Bir albüm seçin') && !(await m.istek('/galeri')).metin.includes('Albümsüz'));
-const gId = (await a.istek('/admin/galeri')).metin.match(/\/admin\/galeri\/(\d+)\/sil/)[1];   // en yeni en üstte
+const gId = (await a.istek('/admin/galeri')).metin.match(/\/admin\/galeri\/(\d+)\/sil/)[1];
 await a.form('/admin/galeri/' + gId + '/sil', {}, tk);
 sonuc('galeri: silinince dosya da silindi (404)', !(await m.istek('/galeri')).metin.includes('Test kare') && (await m.istek(yuklenen)).durum === 404);
 
-// ================= GÜVENLİK =================
 r = await fetch(B + '/');
 sonuc('güvenlik başlıkları (helmet): CSP var, X-Powered-By yok', !!r.headers.get('content-security-policy') && !r.headers.get('x-powered-by') && r.headers.get('x-frame-options') === 'SAMEORIGIN');
 
-// Giriş deneme sınırı: gul'e 5 yanlış şifre -> doğru şifre bile 10 dakika kabul edilmez
 const kilit = istemci();
 let kilitMetin = '';
 for (let i = 1; i <= 5; i++) kilitMetin = (await kilit.giris('gul', 'yanlis' + i)).metin;
@@ -347,21 +309,18 @@ sonuc('kalan deneme hakkı yazıyor', r.metin.includes('2 deneme hakkın kaldı'
 r = await istemci().giris('elif', '123456');
 sonuc('doğru girişte sayaç sıfırlanıyor', r.durum === 302);
 
-// İşlem kaydı: admin yaptığı onayı ve kilitlenen girişi görüyor
 sayfa = (await a.istek('/admin/kayitlar')).metin;
 sonuc('işlem kaydında ürün onayı ve kilitlenen giriş', sayfa.includes('Ürün onayı') && sayfa.includes('Giriş kilitlendi') && sayfa.includes('Kullanıcı adı: gul'));
 sayfa = (await a.istek('/admin/kayitlar?islem=urun-onay')).metin;
 sonuc('işlem kaydı süzgeci (?islem=urun-onay)', sayfa.includes('Ürün onayı') && !sayfa.includes('Kullanıcı adı: gul'));
 sonuc('üye işlem kaydını göremez (403)', (await u.istek('/admin/kayitlar')).durum === 403);
 
-// ================= ŞİFREMİ UNUTTUM =================
-// (iki ayrı oturum: aynı oturumdan dakikada bir istek kabul ediliyor)
 const sfYok = istemci();
 r = await sfYok.form('/auth/sifremi-unuttum', { kimlik: 'boyle_biri_yok' }, await sfYok.token('/auth/sifremi-unuttum'));
 const yokCevap = r.metin.includes('kayıtlı bir hesap varsa');
 const sf = istemci();
 tk = await sf.token('/auth/sifremi-unuttum');
-r = await sf.form('/auth/sifremi-unuttum', { kimlik: 'CAN@ornek.com' }, tk);   // e-postayla, büyük harfle
+r = await sf.form('/auth/sifremi-unuttum', { kimlik: 'CAN@ornek.com' }, tk);
 sonuc('şifremi unuttum: hesap olsun olmasın aynı cevap', yokCevap && r.metin.includes('kayıtlı bir hesap varsa'));
 sayfa = (await a.istek('/admin/eposta')).metin;
 const sifirlamaAdresi = (sayfa.match(/https?:\/\/[^"<\s]+(\/auth\/sifre-yenile\/[0-9a-f]{64})/) || [])[1];
@@ -378,8 +337,6 @@ const c = istemci();
 r = await c.giris('can', 'yeniSifre1');
 sonuc('yeni şifreyle giriş', r.durum === 302 && r.yer === '/', r.yer);
 
-// ================= MESAJLAR =================
-// Örnek veride Mehmet'in kargo mesajını can henüz okumadı
 sayfa = (await c.istek('/')).metin;
 sonuc('menüde okunmamış mesaj rozeti', sayfa.includes('title="Okunmamış mesaj"'));
 sayfa = (await c.istek('/hesap/mesajlar')).metin;
@@ -405,8 +362,6 @@ tk = await z.token('/');
 r = await z.form('/hesap/siparis/' + ayicikKonusma + '/mesajlar', { metin: 'araya giriyorum' }, tk);
 sonuc('başkası mesaj yazamaz', r.durum === 404 && !(await c.istek('/hesap/siparis/' + ayicikKonusma + '/mesajlar')).metin.includes('araya giriyorum'));
 
-// ================= TEST RAPORUNDAN GELEN DÜZELTMELER =================
-// Stok: aynı ürün sepette iki ayrı satır olunca adetler toplanmalı, stok eksiye düşmemeli
 const stokOku = async (id) => JSON.parse((await m.istek('/api/sepet?idler=' + id)).metin)[0].stok;
 const kazakId = await urunId(m, 'sac-orgulu-kazak');
 const kazakStok = await stokOku(kazakId);
@@ -414,7 +369,6 @@ tk = await m.token('/odeme');
 r = await m.form('/odeme', { sepet: sepetYaz([{ id: Number(kazakId), adet: kazakStok }, { id: Number(kazakId), adet: 1 }]), ...adresBilgisi, ...kart }, tk);
 sonuc('aynı ürün iki satırda: adetler toplanıyor, stok eksiye düşmüyor', r.durum === 200 && r.metin.includes('stokta sadece') && (await stokOku(kazakId)) === kazakStok, 'stok ' + kazakStok);
 
-// Bozuk girdiler 500 değil, anlaşılır cevap vermeli
 let bozuk = 0;
 for (const s of ['[null]', '[1]', '[{"adet":1}]', '{"id":1,"adet":1}', '[{"id":[1,2],"adet":1}]', '[{"id":1,"adet":"1.9"}]']) {
   r = await m.form('/odeme', { sepet: s, ...adresBilgisi, ...kart }, tk);
@@ -430,7 +384,6 @@ sonuc('geçersiz slug -> 404 (500 değil)', (await m.istek('/urun/%00')).durum =
 r = await m.istek('/siparis-sorgula?no=IL-1007&eposta=SELIN@ORNEK.COM');
 sonuc('sipariş sorgulamada e-posta büyük/küçük harf önemsiz', r.durum === 302 && r.yer === '/siparis/IL-1007', r.yer);
 
-// Giriş: başka siteye yönlendirme engelleniyor, oturum kimliği yenileniyor
 const yon = istemci();
 tk = await yon.token('/auth/giris');
 r = await yon.istek('/auth/giris?url=' + encodeURIComponent('/\\evil.com'), { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ _csrf: tk, kullaniciAdi: 'burak', sifre: '123456' }) });
@@ -445,14 +398,12 @@ const eskiyleGir = await fetch(B + '/hesap/bilgilerim', { redirect: 'manual', he
 sonuc('girişte oturum kimliği yenileniyor (eski çerez işe yaramıyor)', !!yeniSid && yeniSid !== ilkSid && eskiyleGir.status === 302);
 sonuc('oturum çerezi HttpOnly ve SameSite=Lax', /HttpOnly/i.test(girisCerezi) && /SameSite=Lax/i.test(girisCerezi));
 
-// Siparişi olan ürün silinmiyor, satıştan kalkıyor; sipariş korunuyor
 tk = await a.token('/admin/urunler');
 const bereId = await urunId(a, 'el-orgusu-bere');
 await a.form('/admin/urunler/' + bereId + '/sil', {}, tk);
 sayfa = (await c.istek('/hesap/siparislerim')).metin;
 sonuc('siparişi olan ürün silinmedi, sipariş duruyor', sayfa.includes('El Örgüsü Bere') && (await m.istek('/urun/el-orgusu-bere')).durum === 404);
 
-// Yükleme: 5 MB'tan büyük, içi resim olmayan ve "1e3" fiyatlı formlar
 const yeniUrunFormu = async (baslik, fiyat, resim, dosyaAdi) => {
   const t = await z.token('/hesap/urun/yeni');
   const kat = (await z.istek('/hesap/urun/yeni')).metin.match(/<option value="(\d+)"/)[1];
@@ -468,12 +419,10 @@ sonuc('içi resim olmayan .png reddediliyor', r.durum === 302 && (await z.istek(
 r = await yeniUrunFormu('Garip fiyat', '1e3', PNG, 'k.png');
 sonuc('"1e3" gibi fiyat kabul edilmiyor', r.durum === 302 && (await z.istek(r.yer)).metin.includes('tam sayı'));
 
-// Admin: aynı adla ikinci kategori yok ("Cam İşleri" yukarıda eklendi)
 tk = await a.token('/admin/kategoriler');
 await a.form('/admin/kategoriler', { ad: 'Cam İşleri', ikon: 'cup-straw' }, tk);
 sonuc('aynı adla ikinci kategori eklenemiyor', (await a.istek('/admin/kategoriler')).metin.includes('zaten var'));
 
-// Şifre sıfırlanınca o hesabın açık oturumları kapanıyor; bağlantı sitenin kendi adresiyle
 const eskiOturum = istemci();
 await eskiOturum.giris('zeynep', '123456');
 const acikMi = (await eskiOturum.istek('/hesap/bilgilerim')).durum === 200;
@@ -489,8 +438,6 @@ await sf2.form('/auth/sifremi-unuttum', { kimlik: 'zeynep' }, await sf2.token('/
 sayfa = (await a.istek('/admin/eposta')).metin;
 sonuc('şifremi unuttum aynı oturumdan dakikada bir', sayfa.split('İlmek şifre sıfırlama').length - 1 === 2);
 
-
-// ---------- Admin: kullanıcı ekleme ve yetkiler ----------
 const yk = istemci(); await yk.giris('admin', 'admin123');
 let ktk = await yk.token('/admin/kullanicilar');
 const kSayfa = async () => (await yk.istek('/admin/kullanicilar')).metin;
@@ -528,9 +475,6 @@ sonuc('mağaza kapandı: ürünleri yayından kalktı', r.durum === 302 && !ayse
 sonuc('işlem kaydına yetki işlemleri yazıldı', (await yk.istek('/admin/kayitlar?islem=kullanici-ekle')).metin.includes('magazaci (Mağaza sahibi)') &&
   (await yk.istek('/admin/kayitlar?islem=yetki-degis')).metin.includes('yeniuye admin yapıldı'));
 
-
-// ================= SUNUM ÖNCESİ TESTTE BULUNANLAR =================
-// (mağazası kapatılan ayse'nin hâlâ bekleyen siparişleri var)
 const ay = istemci(); await ay.giris('ayse', '123456');
 sonuc('mağazası kapanan satıcı gelen siparişlerine ulaşır', (await ay.istek('/')).metin.includes('href="/hesap/gelen-siparisler"') && !(await ay.istek('/')).metin.includes('href="/hesap/urunlerim"'));
 const bekleyenSayfa = (await yk.istek('/admin/urunler')).metin;
@@ -538,14 +482,12 @@ const kapaliUrun = bekleyenSayfa.match(/href="\/urun\/cizgili-yun-atki"[\s\S]*?\
 await yk.form('/admin/urunler/' + kapaliUrun + '/onayla', {}, ktk);
 sonuc('mağazası kapalı satıcının ürünü yayınlanamaz', (await istemci().istek('/urun/cizgili-yun-atki')).durum === 404);
 
-// Aynı anda ödeyen iki kişi farklı sipariş numarası almalı
 const alicilar = [istemci(), istemci(), istemci(), istemci()];
 const anahtarlar = [];
 for (const x of alicilar) anahtarlar.push(await x.token('/odeme'));
 const numaralar = (await Promise.all(alicilar.map((x, i) => x.form('/odeme', { sepet: sepetYaz([{ id: corapId, adet: 1 }]), ...adresBilgisi, ...kart }, anahtarlar[i])))).map(x => x.yer);
 sonuc('aynı anda ödeyenler farklı sipariş numarası alır', numaralar.every(x => x.startsWith('/siparis/IL-')) && new Set(numaralar).size === 4, numaralar.join(' '));
 
-// deniz'in başvurusu onaylanınca gerçekten satıcı olur (sunumdaki örnek)
 const dn = istemci(); await dn.giris('deniz', '123456');
 sonuc('deniz onaydan önce ürün ekleyemez', (await dn.istek('/hesap/urun/yeni')).yer === '/hesap/magaza-basvuru');
 bsayfa = (await yk.istek('/admin/basvurular')).metin;
@@ -567,14 +509,12 @@ sonuc('düzenlerken sahte resim kabul edilmez', (await dn.istek(r.yer)).metin.in
 await dn.form('/hesap/bilgilerim', { adSoyad: 'Deniz Aydın', telefon: '05334567890', eposta: 'deniz@ornek.com', adres: 'x', magazaAdi: 'Deniz' }, dtk);
 sonuc('hesap bilgilerine eksik adres yazılamaz', (await dn.istek('/hesap/bilgilerim')).metin.includes('en az 10 karakter'));
 
-// Boşlukla biten şifre, aynı kategori adı (küçük harfle), uydurma hesap türü
 await yk.form('/admin/kullanicilar', { kullaniciAdi: 'bosluklu', sifre: 'sifre12 ', tur: 'constructor' }, ktk);
 sonuc('boşlukla biten şifreyle giriş yapılır', (await istemci().giris('bosluklu', 'sifre12 ')).durum === 302);
 sonuc('uydurma hesap türü "Üye" sayılır', (await yk.istek('/admin/kayitlar')).metin.includes('bosluklu (Üye)'));
 r = await yk.form('/admin/kategoriler', { ad: 'amigurumi' }, ktk);
 sonuc('aynı kategori küçük harfle eklenemez', (await yk.istek(r.yer)).metin.includes('zaten var'));
 
-// Arama: Türkçe harflerde büyük/küçük fark etmez
 const aramaSayisi = async (q) => kartlar((await m.istek('/?q=' + encodeURIComponent(q))).metin).length;
 const corapSayisi = [];
 for (const q of ['Çorap', 'çorap', 'ÇORAP', 'corap']) corapSayisi.push(await aramaSayisi(q));
@@ -582,7 +522,6 @@ sonuc('arama: Çorap = çorap = ÇORAP = corap', corapSayisi[0] > 5 && new Set(c
 sonuc('arama: % bütün ürünleri getirmez, üyeler mağaza gibi çıkmaz', await aramaSayisi('%') < 20 && !(await m.istek('/?q=defne')).metin.includes('/magaza/defne'));
 sonuc('çok büyük fiyat filtresi 500 vermez', (await m.istek('/urunler?min=' + '9'.repeat(310))).durum === 200);
 
-// Bozuk istekler 500 vermez, hata sayfasında dosya yolu görünmez
 const tk5 = await yk.token();
 const bozuklar = [
   [await yk.istek('/siparis/%00'), 404], [await yk.istek('/urun/%E0%A4%A'), 400],

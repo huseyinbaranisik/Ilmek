@@ -1,4 +1,3 @@
-// Kullanıcı rolleri (dersteki usercategory tablosu gibi): "Admin" ve "Üye"
 const { DataTypes } = require("sequelize");
 const db = require("../data/db");
 

@@ -27,7 +27,6 @@
 <div class="row g-4">
   <div class="col-lg-5">
     <h2 class="bolum-baslik">Siparişlerin durumu</h2>
-    <!-- GROUP BY durum ile sayıldı -->
     <div class="kutu d-grid gap-2">
       <% durumlar.forEach(d => { %>
         <div class="d-flex align-items-center gap-2"><%- include('../partials/durum', { d: d.durum }) %><b class="ms-auto"><%= d.sayi %></b></div>

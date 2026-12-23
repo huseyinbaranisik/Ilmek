@@ -1,17 +1,12 @@
-// İşlem kaydı (log): kim, ne zaman, hangi adresten, ne yaptı.
-// Admin işlemleri (ürün onayı, silme...) ve girişler (başarılı, hatalı, kilitlenen) buraya yazılır.
-// Admin panelinde /admin/kayitlar sayfasında görünür. Yazmak için helpers/kayit.js kullanılır.
 const { DataTypes } = require("sequelize");
 const db = require("../data/db");
 
 const Kayit = db.define("kayit", {
-  islem:   { type: DataTypes.STRING(30), allowNull: false },   // aşağıdaki ISLEMLER'den biri
-  ayrinti: { type: DataTypes.STRING(300) },                    // "Örgü Yastık Kılıfı onaylandı"
-  ip:      { type: DataTypes.STRING(60) },                     // isteğin geldiği adres
+  islem:   { type: DataTypes.STRING(30), allowNull: false },
+  ayrinti: { type: DataTypes.STRING(300) },
+  ip:      { type: DataTypes.STRING(60) },
 }, { timestamps: true, updatedAt: false, name: { singular: "kayit", plural: "kayitlar" } });
-// updatedAt: false -> kayıt bir kere yazılır, değişmez; sadece createdAt (zaman) tutulur
 
-// İşlem kodlarının sayfada görünen adları ve rozet renkleri
 Kayit.ISLEMLER = {
   "giris":          { ad: "Giriş",                renk: "yesil" },
   "giris-hatali":   { ad: "Hatalı giriş",         renk: "sari" },

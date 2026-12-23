@@ -1,7 +1,3 @@
-// ============================================================
-//  controller/admin.js - Admin paneli
-//  Bu fonksiyonlara sadece adminler ulaşabilir (routes/admin.js -> isAdmin middleware)
-// ============================================================
 const Sequelize = require("sequelize");
 const bcrypt = require("bcrypt");
 const Urun = require("../models/urun");
@@ -23,15 +19,11 @@ const dosya = require("../helpers/dosya");
 const girdi = require("../helpers/girdi");
 const db = require("../data/db");
 
-const Op = Sequelize.Op;      // Op.ne = eşit değil, Op.gt = büyüktür
-const fn = Sequelize.fn;      // SQL fonksiyonu: fn("COUNT", ...), fn("lower", ...)
-const col = Sequelize.col;    // sütun adı
+const Op = Sequelize.Op;
+const fn = Sequelize.fn;
+const col = Sequelize.col;
 const where = Sequelize.where;
 
-// ================= ÖZET (panel) =================
-
-// Bütün satışların toplam tutarı (SUM). Ödeme alışverişte yapıldığı için hepsi satış sayılır.
-// Hiç sipariş yoksa sum() null döndürür, o zaman 0 yazalım.
 async function toplamCiro() {
   const toplam = await Siparis.sum("toplam");
   if (!toplam) {
@@ -51,10 +43,8 @@ async function panel(req, res, next) {
       ciro: await toplamCiro(),
       yorum: await Yorum.count(),
       cevapsiz: await Soru.count({ where: { cevap: null } }),
-      // Ara tablo (favori) Sequelize tarafından oluşturuldu, db.models içinden sayılır
       favori: await db.models.favori.count(),
     };
-    // Durumlara göre sipariş sayıları. SQL: SELECT durum, COUNT(id) AS sayi FROM siparis GROUP BY durum
     const durumlar = await Siparis.findAll({
       attributes: ["durum", [fn("COUNT", col("id")), "sayi"]],
       group: ["durum"],
@@ -66,8 +56,6 @@ async function panel(req, res, next) {
     next(hata);
   }
 }
-
-// ================= ÜRÜNLER: onay bekleyenler + yayındakiler =================
 
 async function urunler(req, res, next) {
   try {
@@ -81,13 +69,11 @@ async function urunler(req, res, next) {
 
 async function urunOnayla(req, res, next) {
   try {
-    // Ürünün satıcısı ve satıcının rolü de gelsin (iç içe include)
     const urun = await Urun.findByPk(req.params.id, { include: { model: Kullanici, include: Rol } });
     if (!urun) {
       return res.redirect("/admin/urunler");
     }
     if (hesapTuru(urun.kullanici) === "uye") {
-      // Mağazası kapatılmış: önce kişi tekrar başvurup onay almalı, yoksa mağazasız satış olurdu
       req.session.mesaj = { tur: "hata", metin: "Satıcının mağazası kapalı; mağazası yeniden açılmadan ürünü yayınlanamaz." };
     } else {
       await urun.update({ onayli: true });
@@ -100,7 +86,6 @@ async function urunOnayla(req, res, next) {
   }
 }
 
-// Siparişi olan ürün silinmez, sadece satıştan kaldırılır: yoksa alıcıların ödenmiş siparişleri de silinirdi.
 async function urunSil(req, res, next) {
   try {
     const urun = await Urun.findByPk(req.params.id);
@@ -113,8 +98,8 @@ async function urunSil(req, res, next) {
       await kaydet(req, "urun-sil", urun.baslik + " (siparişi olduğu için satıştan kaldırıldı)");
       req.session.mesaj = { tur: "uyari", metin: "Bu ürünün siparişleri var; silinmedi, satıştan kaldırıldı. Siparişler korunuyor." };
     } else {
-      await urun.destroy();          // yorumları da silinir (CASCADE)
-      dosya.dosyaSil(urun.resim);    // yüklenmiş resmi klasörden de sil
+      await urun.destroy();
+      dosya.dosyaSil(urun.resim);
       await kaydet(req, "urun-sil", urun.baslik);
       req.session.mesaj = { tur: "basari", metin: "Ürün silindi." };
     }
@@ -123,8 +108,6 @@ async function urunSil(req, res, next) {
     next(hata);
   }
 }
-
-// ================= KATEGORİLER =================
 
 async function kategoriler(req, res, next) {
   try {
@@ -138,7 +121,6 @@ async function kategoriler(req, res, next) {
   }
 }
 
-// Bootstrap Icons adı: küçük harf, rakam ve "-", 1-40 karakter ("bag-heart"). Değilse varsayılan ikon.
 function ikonAdi(deger) {
   const ikon = girdi.yazi(deger);
   if (ikon.length < 1 || ikon.length > 40) {
@@ -154,7 +136,6 @@ function ikonAdi(deger) {
   return ikon;
 }
 
-// Aynı adda kategori var mı? "amigurumi" = "Amigurumi" (Türkçe kurallarla küçültüp karşılaştırır)
 async function kategoriVarMi(ad) {
   const aranan = ad.toLocaleLowerCase("tr");
   const hepsi = await Kategori.findAll();
@@ -168,7 +149,7 @@ async function kategoriVarMi(ad) {
 
 async function kategoriEkle(req, res, next) {
   try {
-    const ad = girdi.yazi(req.body.ad).slice(0, 50);   // önce kes, sonra slug üret (adres de 50 karakterden uzun olmasın)
+    const ad = girdi.yazi(req.body.ad).slice(0, 50);
     const ikon = ikonAdi(req.body.ikon);
     if (!ad) {
       req.session.mesaj = { tur: "hata", metin: "Kategori adı boş olamaz." };
@@ -186,7 +167,6 @@ async function kategoriEkle(req, res, next) {
   }
 }
 
-// İçinde ürün olan kategori silinemez (ürünler kategorisiz kalmasın)
 async function kategoriSil(req, res, next) {
   try {
     const kategori = await Kategori.findByPk(req.params.id);
@@ -208,8 +188,6 @@ async function kategoriSil(req, res, next) {
   }
 }
 
-// ================= SİPARİŞLER: bütün siparişlere genel bakış =================
-
 async function siparisler(req, res, next) {
   try {
     const liste = await Siparis.findAll({
@@ -222,8 +200,6 @@ async function siparisler(req, res, next) {
   }
 }
 
-// ================= DUYURULAR =================
-
 async function duyurular(req, res, next) {
   try {
     const liste = await Duyuru.findAll({ order: [["tarih", "DESC"]] });
@@ -235,7 +211,6 @@ async function duyurular(req, res, next) {
 
 async function duyuruEkle(req, res, next) {
   try {
-    // yazi(): boşluktan oluşan başlık da "boş" sayılır
     const baslik = girdi.yazi(req.body.baslik);
     const icerik = girdi.yazi(req.body.icerik);
     if (!baslik || !icerik) {
@@ -268,11 +243,8 @@ async function duyuruSil(req, res, next) {
   }
 }
 
-// ================= S.S.S. =================
-
 async function sss(req, res, next) {
   try {
-    // Önce cevapsızlar (yayinda = false), sonra yenileri
     const sorular = await Soru.findAll({ order: [["yayinda", "ASC"], ["id", "DESC"]] });
     res.render("admin/sss", { sorular: sorular });
   } catch (hata) {
@@ -311,12 +283,9 @@ async function soruSil(req, res, next) {
   }
 }
 
-// ================= GALERİ =================
-
 async function galeri(req, res, next) {
   try {
     const resimler = await Galeri.findAll({ include: Kullanici, order: [["id", "DESC"]] });
-    // Fotoğrafın bağlanabileceği örgücüler: mağaza adı olan üyeler
     const orgucular = await Kullanici.findAll({ where: { magazaAdi: { [Op.ne]: null } }, order: [["magazaAdi", "ASC"]] });
     res.render("admin/galeri", { resimler: resimler, orgucular: orgucular, ALBUMLER: Galeri.ALBUMLER });
   } catch (hata) {
@@ -324,7 +293,6 @@ async function galeri(req, res, next) {
   }
 }
 
-// Formda seçilen örgücünün id'si. Sadece mağazası olan bir üye olabilir; değilse null.
 async function orgucuId(deger) {
   const id = girdi.yazi(deger);
   if (!id) {
@@ -339,25 +307,23 @@ async function orgucuId(deger) {
 
 async function galeriEkle(req, res, next) {
   try {
-    // Albüm listede yoksa resim eklenmez
     const album = girdi.yazi(req.body.album);
     const kullaniciId = await orgucuId(req.body.kullaniciId);
 
     if (!req.file) {
       req.session.mesaj = { tur: "hata", metin: "Geçerli bir resim seçin (jpg, png, webp, gif)." };
     } else if (!Galeri.ALBUMLER.includes(album)) {
-      dosya.yukleneniSil(req);   // multer dosyayı kaydetmişti, boşta kalmasın
+      dosya.yukleneniSil(req);
       req.session.mesaj = { tur: "hata", metin: "Bir albüm seçin." };
     } else {
       const aciklama = girdi.yazi(req.body.aciklama).slice(0, 100);
       await Galeri.create({
-        resim: "/img/yuklenen/" + req.file.filename,   // dosya klasörde, veritabanında sadece adresi
+        resim: "/img/yuklenen/" + req.file.filename,
         aciklama: aciklama,
         album: album,
         kullaniciId: kullaniciId,
       });
 
-      // İşlem kaydında açıklama yoksa dosyanın asıl adı yazılır
       let kayitMetni = aciklama;
       if (!kayitMetni) {
         kayitMetni = req.file.originalname;
@@ -375,8 +341,8 @@ async function galeriSil(req, res, next) {
   try {
     const resim = await Galeri.findByPk(req.params.id);
     if (resim) {
-      await resim.destroy();         // önce veritabanındaki satır
-      dosya.dosyaSil(resim.resim);   // sonra klasördeki dosya (helpers/dosya.js)
+      await resim.destroy();
+      dosya.dosyaSil(resim.resim);
 
       let kayitMetni = resim.aciklama;
       if (!kayitMetni) {
@@ -390,9 +356,6 @@ async function galeriSil(req, res, next) {
     next(hata);
   }
 }
-
-// ================= MAĞAZA BAŞVURULARI =================
-// Üye başvurur (controller/hesap.js), admin burada onaylar ya da nedenini yazıp reddeder.
 
 async function basvurular(req, res, next) {
   try {
@@ -409,13 +372,10 @@ async function basvurular(req, res, next) {
   }
 }
 
-// Bekleyen başvuruyu (başvuran kullanıcıyla birlikte) bulur
 function bekleyenBasvuru(id) {
   return Basvuru.findOne({ where: { id: id, durum: "bekliyor" }, include: Kullanici });
 }
 
-// Başvuranın hesabına mağaza bilgilerini yazar ve başvuruyu "onaylandı" yapar.
-// İki tablo birlikte değişiyor: ya ikisi de olur ya hiçbiri (transaction)
 async function magazayiAc(basvuru) {
   const t = await db.transaction();
   try {
@@ -474,7 +434,7 @@ async function basvuruReddet(req, res, next) {
 
     await basvuru.update({ durum: "reddedildi", cevap: cevap });
 
-    const kisi = basvuru.kullanici;   // hesap silinmişse null olabilir
+    const kisi = basvuru.kullanici;
     let ad = "?";
     if (kisi) {
       ad = kisi.kullaniciAdi;
@@ -491,13 +451,6 @@ async function basvuruReddet(req, res, next) {
   }
 }
 
-// ================= KULLANICILAR VE YETKİLER =================
-// Üç tür hesap var:
-//   Üye            -> alışveriş yapar (rol: Üye)
-//   Mağaza sahibi  -> Üye + admin onaylı mağaza adı (magazaAdi dolu), ürün ekleyebilir
-//   Admin          -> yönetim paneline girer (rol: Admin)
-// Üyeler mağaza açmak için başvurur (/admin/basvurular). Admin burada ayrıca:
-//   yeni hesap açabilir, birini admin yapabilir / adminliğini alabilir, mağaza yetkisini geri alabilir.
 const TURLER = { uye: "Üye", satici: "Mağaza sahibi", admin: "Admin" };
 
 function hesapTuru(kisi) {
@@ -510,10 +463,7 @@ function hesapTuru(kisi) {
   return "uye";
 }
 
-// Sayfayı çizer. Form hatalıysa yazılanlar kaybolmasın diye form ve hata da gönderilir.
 async function kullaniciSayfasi(req, res, form, hata) {
-  // ?tur=satici ile süzme
-  // Object.hasOwn: sadece listede gerçekten olan anahtarlar ("constructor" gibi gizli özellikler değil)
   let tur = "";
   if (Object.hasOwn(TURLER, girdi.yazi(req.query.tur))) {
     tur = req.query.tur;
@@ -526,7 +476,6 @@ async function kullaniciSayfasi(req, res, form, hata) {
     kisi.tur = hesapTuru(kisi);
     sayilar[kisi.tur] = sayilar[kisi.tur] + 1;
 
-    // Süzme seçildiyse sadece o türdekiler listeye girer (sayılar yine hepsini sayar)
     if (tur && kisi.tur !== tur) {
       continue;
     }
@@ -535,7 +484,6 @@ async function kullaniciSayfasi(req, res, form, hata) {
     kullanicilar.push(kisi);
   }
 
-  // Form ilk açılışta boş gelir, "Üye" seçili olsun
   if (!form) {
     form = { tur: "uye" };
   }
@@ -544,7 +492,7 @@ async function kullaniciSayfasi(req, res, form, hata) {
   }
   let durumKodu = 200;
   if (hata) {
-    durumKodu = 400;   // hatalı form
+    durumKodu = 400;
   }
 
   res.status(durumKodu).render("admin/kullanicilar", {
@@ -566,7 +514,6 @@ async function kullanicilar(req, res, next) {
   }
 }
 
-// Yeni hesap formunu okur
 function kullaniciFormunuOku(req) {
   let tur = "uye";
   if (Object.hasOwn(TURLER, girdi.yazi(req.body.tur))) {
@@ -581,7 +528,6 @@ function kullaniciFormunuOku(req) {
   };
 }
 
-// Yeni hesap formunda sorun varsa hata mesajını, yoksa null döndürür
 async function kullaniciHatasi(form, sifre) {
   if (!girdi.kullaniciAdiMi(form.kullaniciAdi, 3, 20)) {
     return "Kullanıcı adı 3-20 karakter olmalı (harf, rakam, _).";
@@ -596,14 +542,13 @@ async function kullaniciHatasi(form, sifre) {
     return "Mağaza sahibi için mağaza adı yazın (en az 3 karakter).";
   }
 
-  // "Can" varken "can" açılamasın (giriş de büyük/küçük harfe bakmıyor). SQL: WHERE lower(kullaniciAdi) = 'can'
   const ayniAdli = await Kullanici.findOne({ where: where(fn("lower", col("kullaniciAdi")), form.kullaniciAdi.toLowerCase()) });
   if (ayniAdli) {
     return "Bu kullanıcı adı alınmış.";
   }
 
   if (form.tur === "satici") {
-    const alinmis = await magaza.magazaAdiAlinmis(form.magazaAdi, 0);   // 0: henüz hesabı yok
+    const alinmis = await magaza.magazaAdiAlinmis(form.magazaAdi, 0);
     if (alinmis) {
       return "Bu mağaza adı başka bir üyede var.";
     }
@@ -611,8 +556,6 @@ async function kullaniciHatasi(form, sifre) {
   return null;
 }
 
-// Yeni hesap. Kayıt sayfasındaki kurallar geçerli; "Mağaza sahibi" seçilirse mağaza adı da gerekir
-// (admin kendisi açtığı için başvuru beklemez).
 async function kullaniciEkle(req, res, next) {
   try {
     const form = kullaniciFormunuOku(req);
@@ -626,8 +569,7 @@ async function kullaniciEkle(req, res, next) {
       return kullaniciSayfasi(req, res, form, hata);
     }
 
-    // Seçilen türe göre veritabanına yazılacak değerler
-    let rolId = 2;              // 1 = Admin, 2 = Üye (models/dummy-data.js)
+    let rolId = 2;
     if (form.tur === "admin") {
       rolId = 1;
     }
@@ -657,7 +599,6 @@ async function kullaniciEkle(req, res, next) {
     const turAdi = TURLER[form.tur];
     await kaydet(req, "kullanici-ekle", form.kullaniciAdi + " (" + turAdi + ")");
     if (form.eposta) {
-      // Şifre e-postayla gönderilmez; yönetici kişiye kendisi iletir, kişi "Şifremi unuttum" ile değiştirir
       eposta.gonder(form.eposta, "İlmek hesabın açıldı",
         "Merhaba " + form.kullaniciAdi + ",\n\nYönetici senin için bir İlmek hesabı açtı (" + turAdi + ").\n" +
         "Şifreni yöneticiden al. Değiştirmek istersen giriş sayfasındaki \"Şifremi unuttum\" bağlantısını kullan.\n\nİlmek");
@@ -669,15 +610,13 @@ async function kullaniciEkle(req, res, next) {
   }
 }
 
-// Admin yap / Üye yap. Admin kendi yetkisini değiştiremez: böylece panelde en az bir admin hep kalır.
-// Yetki değişince kişinin oturum sürümü artar, açık oturumu kapanır; tekrar girince yeni yetkisiyle girer.
 async function rolDegistir(req, res, next) {
   try {
     const kisi = await Kullanici.findByPk(req.params.id, { include: Rol });
 
-    let yeniRol = 2;   // Üye
+    let yeniRol = 2;
     if (req.body.rol === "admin") {
-      yeniRol = 1;     // Admin
+      yeniRol = 1;
     }
 
     if (!kisi) {
@@ -705,13 +644,11 @@ async function rolDegistir(req, res, next) {
   }
 }
 
-// Kişinin yayındaki ürünlerini kaldırır ve mağaza adını siler (transaction: ya ikisi ya hiçbiri).
-// Kaç ürünün yayından kalktığını döndürür.
 async function magazayiKapat(kisi) {
   const t = await db.transaction();
   try {
     const sonuc = await Urun.update({ onayli: false }, { where: { kullaniciId: kisi.id, onayli: true }, transaction: t });
-    const kalkan = sonuc[0];   // update kaç satırı değiştirdi
+    const kalkan = sonuc[0];
     await kisi.update({ magazaAdi: null }, { transaction: t });
     await t.commit();
     return kalkan;
@@ -721,8 +658,6 @@ async function magazayiKapat(kisi) {
   }
 }
 
-// Mağaza yetkisini geri al: mağaza adı silinir, ürünleri yayından kalkar (onaysız olur).
-// Kişi üye olarak kalır; isterse tekrar başvurur, onaylanırsa ürünlerini admin yeniden onaylar.
 async function magazaKapat(req, res, next) {
   try {
     const kisi = await Kullanici.findByPk(req.params.id);
@@ -736,7 +671,7 @@ async function magazaKapat(req, res, next) {
       return res.redirect("/admin/kullanicilar");
     }
 
-    const magazaAdi = kisi.magazaAdi;   // silinmeden önce sakla (mesajlarda lazım)
+    const magazaAdi = kisi.magazaAdi;
     const kalkan = await magazayiKapat(kisi);
 
     await kaydet(req, "magaza-kapat", magazaAdi + " (" + kisi.kullaniciAdi + "): " + neden);
@@ -752,12 +687,9 @@ async function magazaKapat(req, res, next) {
   }
 }
 
-// ================= İŞLEM KAYDI =================
-// Son 200 kayıt, en yeni en üstte. ?islem=giris-hatali ile tek bir işleme göre süzülebilir.
 async function kayitlar(req, res, next) {
   try {
     let islem = "";
-    // Object.hasOwn: sadece listede gerçekten olan anahtarlar ("constructor" gibi gizli özellikler değil)
     if (Object.hasOwn(Kayit.ISLEMLER, girdi.yazi(req.query.islem))) {
       islem = girdi.yazi(req.query.islem);
     }
@@ -767,7 +699,6 @@ async function kayitlar(req, res, next) {
     }
     const liste = await Kayit.findAll({ where: kosul, include: Kullanici, order: [["id", "DESC"]], limit: 200 });
 
-    // Son 24 saatteki hatalı giriş sayısı (panelde uyarı için)
     const birGunOnce = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const hataliGiris = await Kayit.count({
       where: { islem: ["giris-hatali", "giris-kilit"], createdAt: { [Op.gt]: birGunOnce } },
@@ -778,8 +709,6 @@ async function kayitlar(req, res, next) {
   }
 }
 
-// ================= DENEME POSTA KUTUSU =================
-// Ders projesi: e-postalar gerçekten gönderilmez (helpers/eposta.js). Gönderilenler burada görünür.
 function epostalar(req, res) {
   res.render("admin/eposta", { epostalar: eposta.gidenKutusu });
 }

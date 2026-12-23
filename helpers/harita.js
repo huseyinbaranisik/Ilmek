@@ -1,19 +1,8 @@
-// ============================================================
-//  helpers/harita.js - Site haritasının adres listesi
-//  Hem /sitemap.xml (arama motorları için) hem de /site-haritasi sayfasındaki
-//  "XML haritası" sekmesi bu listeyi kullanır; ikisi hep aynı adresleri gösterir.
-//
-//  Her grup: { ad, ikon, adresler: [{ baslik, yol, tarih, siklik, oncelik }] }
-//   - tarih:   son değişiklik (sitemap'te <lastmod>), bilinmiyorsa null
-//   - siklik:  arama motoruna "ne sıklıkla değişir" ipucu (<changefreq>)
-//   - oncelik: 0.0 - 1.0 arası, sitenin kendi içinde önem sırası (<priority>)
-// ============================================================
 const Urun = require("../models/urun");
 const Kategori = require("../models/kategori");
 const Kullanici = require("../models/kullanici");
 const Duyuru = require("../models/duyuru");
 
-// Sabit sayfalar (veritabanından gelmeyenler)
 function sabitSayfalar() {
   return [
     { baslik: "Ana sayfa",        yol: "/",                siklik: "daily",   oncelik: "1.0", tarih: null },
@@ -36,7 +25,6 @@ async function kategoriAdresleri() {
   return adresler;
 }
 
-// Ürünler kategorisiyle birlikte (include): sayfada kategori adını göstermek için
 async function urunAdresleri() {
   const urunler = await Urun.findAll({ where: { onayli: true }, include: Kategori, order: [["updatedAt", "DESC"]] });
   const adresler = [];
@@ -50,7 +38,6 @@ async function urunAdresleri() {
   return adresler;
 }
 
-// En az bir onaylı ürünü olan mağazalar (include + required: true -> INNER JOIN)
 async function magazaAdresleri() {
   const magazalar = await Kullanici.findAll({
     include: { model: Urun, where: { onayli: true }, required: true },
@@ -60,7 +47,7 @@ async function magazaAdresleri() {
   for (const m of magazalar) {
     let baslik = m.magazaAdi;
     if (!baslik) {
-      baslik = m.kullaniciAdi;   // mağaza adı yoksa kullanıcı adı
+      baslik = m.kullaniciAdi;
     }
     adresler.push({ baslik: baslik, yol: "/magaza/" + m.kullaniciAdi, tarih: null, siklik: "weekly", oncelik: "0.6" });
   }
@@ -92,10 +79,9 @@ async function haritaGruplari() {
   ];
 }
 
-// 2026-12-11T09:30:00.000Z -> "2026-12-11" (sitemap'te tarih bu biçimde yazılır)
 function xmlTarih(tarih) {
-  const tamTarih = new Date(tarih).toISOString();   // "2026-12-11T09:30:00.000Z"
-  return tamTarih.slice(0, 10);                     // ilk 10 karakter
+  const tamTarih = new Date(tarih).toISOString();
+  return tamTarih.slice(0, 10);
 }
 
 module.exports = {

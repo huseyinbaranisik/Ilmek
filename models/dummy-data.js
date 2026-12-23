@@ -1,7 +1,3 @@
-// ============================================================
-//  models/dummy-data.js - Örnek veriler (dersteki dummy-data.js gibi)
-//  Sadece veritabanı boşsa (hiç rol yoksa) çalışır.
-// ============================================================
 const bcrypt = require("bcrypt");
 const Rol = require("./rol");
 const Kullanici = require("./kullanici");
@@ -20,13 +16,12 @@ const puanGuncelle = require("../helpers/puan");
 
 async function populate() {
   const rolSayisi = await Rol.count();
-  if (rolSayisi > 0) return; // veriler zaten var
+  if (rolSayisi > 0) return;
   console.log("Veritabanı boş, örnek veriler ekleniyor...");
 
-  const gunOnce = (gun) => new Date(Date.now() - gun * 86400000);   // gunOnce(3) -> 3 gün önceki tarih
+  const gunOnce = (gun) => new Date(Date.now() - gun * 86400000);
 
-  // ---------- Roller ve kullanıcılar ----------
-  await Rol.bulkCreate([{ ad: "Admin" }, { ad: "Üye" }]); // id: 1 = Admin, 2 = Üye
+  await Rol.bulkCreate([{ ad: "Admin" }, { ad: "Üye" }]);
   const sifre = await bcrypt.hash("123456", 10);
   await Kullanici.create({ kullaniciAdi: "admin", sifre: await bcrypt.hash("admin123", 10), rolId: 1, createdAt: gunOnce(50) });
   const ayse = await Kullanici.create({ kullaniciAdi: "ayse", sifre, rolId: 2, eposta: "ayse@ornek.com", magazaAdi: "Ayşe'nin İlmekleri", sehir: "İzmir",
@@ -41,13 +36,10 @@ async function populate() {
     hakkinda: "Erzurum kışına dayanıklı kalın örgüler: yelekler, boyunluklar, tozluklar. Örgüyü babaannemden öğrendim.", createdAt: gunOnce(45) });
   const gul = await Kullanici.create({ kullaniciAdi: "gul", sifre, rolId: 2, eposta: "gul@ornek.com", magazaAdi: "Gül'ün Tığı", sehir: "Trabzon",
     hakkinda: "Tığ işi her şey: dantel şallar, battaniyeler, sepetler, plaj çantaları. Ev için örgüler en sevdiğim.", createdAt: gunOnce(45) });
-  // can sadece alıcı. Teslimat bilgileri kayıtlı olduğu için ödemede adres sorulmaz.
   const can = await Kullanici.create({ kullaniciAdi: "can", sifre, rolId: 2, adSoyad: "Can Yılmaz", telefon: "05321234567",
     eposta: "can@ornek.com", adres: "Atatürk Mah. Çınar Sok. No:12 D:3, Çankaya / Ankara",
-    createdAt: new Date(Date.now() - 40 * 86400000) });   // 40 gün önce üye olmuş
+    createdAt: new Date(Date.now() - 40 * 86400000) });
 
-  // Sunumda admin panelinden yetki verilecek üyeler (hepsi sadece alıcı):
-  // deniz ve kerem mağaza açmak istiyor (aşağıda başvuruları var), defne "Admin yap" için düz üye.
   const deniz = await Kullanici.create({ kullaniciAdi: "deniz", sifre, rolId: 2, adSoyad: "Deniz Aydın", telefon: "05334567890",
     eposta: "deniz@ornek.com", adres: "Moda Cad. No:18 D:5, Kadıköy / İstanbul", createdAt: gunOnce(25) });
   const kerem = await Kullanici.create({ kullaniciAdi: "kerem", sifre, rolId: 2, adSoyad: "Kerem Şahin", telefon: "05367891234",
@@ -55,7 +47,6 @@ async function populate() {
   const defne = await Kullanici.create({ kullaniciAdi: "defne", sifre, rolId: 2, adSoyad: "Defne Arslan", telefon: "05423216547",
     eposta: "defne@ornek.com", adres: "Lara Cad. No:60 D:2, Muratpaşa / Antalya", createdAt: gunOnce(16) });
 
-  // Mağaza başvuruları: can önce reddedilmiş, sonra tekrar başvurmuş (admin panelinde onay bekliyor)
   await Basvuru.create({ kullaniciId: can.id, magazaAdi: "Can'ın Dükkanı", sehir: "Ankara", durum: "reddedildi",
     hakkinda: "Hazır aldığım kazakları ve atkıları uygun fiyata satmak istiyorum.",
     cevap: "İlmek'te sadece el örgüsü ürünler satılıyor; hazır ürün satılamaz.",
@@ -63,7 +54,6 @@ async function populate() {
   await Basvuru.create({ kullaniciId: can.id, magazaAdi: "Can'ın Örgüleri", sehir: "Ankara",
     hakkinda: "Annemden öğrendim, 3 yıldır akşamları örüyorum. En çok bere ve boyunluk yapıyorum, yün ve merinos kullanıyorum.",
     createdAt: gunOnce(1) });
-  // deniz: onaylanacak başvuru. kerem: el örgüsü olmadığı için nedeni yazılıp reddedilecek başvuru.
   await Basvuru.create({ kullaniciId: deniz.id, magazaAdi: "Deniz'in Yumakları", sehir: "İstanbul",
     hakkinda: "Sekiz yıldır tığla amigurumi ve bebek battaniyesi örüyorum, artık kendi mağazamda satmak istiyorum.",
     createdAt: gunOnce(3) });
@@ -73,18 +63,14 @@ async function populate() {
 
   await Sayac.create({ ad: "ziyaretci", deger: 0 });
 
-  // ---------- Kategoriler ----------
   const kategoriler = {};
   for (const [ad, ikon] of [["Bere & Şapka", "snow"], ["Atkı & Şal", "wind"], ["Kazak & Hırka", "person-standing-dress"], ["Bebek Örgüleri", "balloon-heart"],
     ["Amigurumi", "emoji-smile"], ["Ev & Dekor", "house-heart"], ["Çorap & Eldiven", "snow2"], ["Çanta & Aksesuar", "bag-heart"]]) {
-    kategoriler[ad] = await Kategori.create({ ad, ikon, slug: slugField(ad) }); // "Bere & Şapka" -> /kategori/bere-ve-sapka
+    kategoriler[ad] = await Kategori.create({ ad, ikon, slug: slugField(ad) });
   }
 
-  // ---------- Ürünler ----------
-  // Resimler public/img/urunler/ klasöründe, veritabanına sadece adresleri yazılır
   const urunler = {};
   const liste = [
-    // [ad, kategori, satıcı, fiyat, stok, iplik, hazırlanma günü, resim, açıklama]
     ["El Örgüsü Bere", "Bere & Şapka", ayse, 350, 5, "Yün", 3, "bere.jpg", "İçi astarlı, kıvrık kenarlı yün bere. Kış için sıcacık. Renk seçeneği için sipariş notuna yazabilirsiniz."],
     ["Çizgili Yün Atkı", "Atkı & Şal", ayse, 480, 3, "Yün", 5, "atki.jpg", "180 cm uzunluğunda, kırmızı-siyah çizgili, yumuşacık yün atkı."],
     ["Saç Örgülü Kazak", "Kazak & Hırka", ayse, 1450, 2, "Merinos", 12, "kazak.jpg", "Önü saç örgüsü desenli, bol kesim kazak. S, M ve L bedenleri sipariş üzerine örülür; bedeninizi nota yazın."],
@@ -100,28 +86,22 @@ async function populate() {
     ["Kare Motifli Şal", "Atkı & Şal", elif, 690, 3, "Akrilik", 8, "sal.jpg", "Renkli kare motiflerin birleştirilmesiyle yapılmış şal. Omuza da dizlere de olur."],
     ["Tığ İşi File Çanta", "Çanta & Aksesuar", elif, 360, 5, "Pamuk", 3, "canta.jpg", "Pazar ve plaj için tığ işi file çanta. Uzun saplı, yıkanabilir pamuk."],
 
-    // Ayşe'nin İlmekleri
     ["Ponponlu Kış Beresi", "Bere & Şapka", ayse, 390, 6, "Yün", 3, "ponponlu_bere.jpg", "Saç örgüsü desenli, kocaman ponponlu bere. Kıvrık kenarı kulakları tamamen kapatır."],
     ["Balıkçı Yaka Kazak", "Kazak & Hırka", ayse, 1650, 2, "Merinos", 14, "balikci_kazak.jpg", "Boğazlı, kalın merinos kazak. Hardal, krem ve bej renkleri var, rengi sipariş notuna yazın."],
-    // Kuzey Örgü
     ["Tığ İşi Boyunluk", "Atkı & Şal", burak, 420, 5, "Yün", 4, "tig_sapka.jpg", "Tarçın rengi, kalın dokulu boyunluk. Atkı gibi uçları sarkmaz, rüzgarda boyun açıkta kalmaz."],
     ["Lacivert Örgü Yelek", "Kazak & Hırka", burak, 980, 3, "Yün", 9, "yelek.jpg", "V yaka, lacivert yün yelek. Gömleğin üstüne de tişörtün üstüne de olur."],
     ["Gökkuşağı Atkı", "Atkı & Şal", burak, 450, 4, "Akrilik", 5, "renkli_atki.jpg", "Rengarenk çizgili, uzun ve yumuşak atkı. Kışın gri günlerine renk katar."],
     ["Yün Tozluk", "Çorap & Eldiven", burak, 260, 8, "Yün", 3, "tozluk.jpg", "Dizden bileğe, lastik örgülü tozluk. Bot içinde de, evde de sıcak tutar."],
-    // Minik İlmek
     ["Bebek Beresi", "Bebek Örgüleri", zeynep, 180, 10, "Pamuk", 2, "bebek_bere.jpg", "Tavşan kulaklı yenidoğan beresi. 0-3 ay, kaşındırmayan pamuk iplik."],
     ["Bebek Battaniyesi", "Bebek Örgüleri", zeynep, 890, 3, "Pamuk", 6, "bebek_battaniye.jpg", "80x100 cm, puset ve beşik için yumuşacık battaniye. Makinede yıkanabilir."],
     ["Bebek Hırkası", "Bebek Örgüleri", zeynep, 640, 4, "Merinos", 7, "bebek_hirka.jpg", "Düğmeli, motifli bebek hırkası. 6-12 ay ve 1-2 yaş bedenleri var."],
-    // Tığ Atölyesi
     ["Mantar Amigurumi", "Amigurumi", mehmet, 250, 7, "Pamuk", 3, "mantar.jpg", "Kırmızı şapkalı, beyaz benekli mantar. Raf süsü ya da çocuk odası için."],
     ["Örgü Bez Bebek", "Amigurumi", mehmet, 340, 5, "Pamuk", 4, "bebek_oyuncak.jpg", "Hardal sarısı tulumlu, şapkalı, 28 cm boyunda örgü bebek. Kıyafeti çıkarılabilir."],
     ["Ahtapot Amigurumi", "Amigurumi", mehmet, 270, 9, "Pamuk", 3, "ahtapot.jpg", "Sekiz kollu, gülen yüzlü ahtapot. Prematüre bebekler için de güvenli."],
     ["Ayıcık Bozuk Para Kesesi", "Çanta & Aksesuar", mehmet, 120, 15, "Akrilik", 1, "ayicik_bozuk_para_kesesi.jpg", "Ayı kafası şeklinde, avuç içi kadar tığ işi kese. Bozuk para, kulaklık ya da ruj sığar."],
-    // Elif Örgü Evi
     ["Burgulu Saç Bandı", "Bere & Şapka", elif, 190, 9, "Yün", 2, "sac_bandi.jpg", "Önü burgulu, yeşil yün saç bandı. Kulakları sıcak tutar, saçı bozmaz."],
     ["Örgü Ev Terliği", "Çorap & Eldiven", elif, 310, 6, "Yün", 3, "terlik.jpg", "Keçe tabanlı, kaymaz örgü terlik. 36'dan 41'e kadar numara seçin."],
     ["Püsküllü Panço", "Kazak & Hırka", elif, 1150, 2, "Alpaka", 10, "panco.jpg", "Krem rengi, püsküllü alpaka panço. Tek beden, her mevsim omuza alınır."],
-    // Gül'ün Tığı
     ["Granny Kare Battaniye", "Ev & Dekor", gul, 1350, 2, "Akrilik", 12, "motifli_battaniye.jpg", "Yüzlerce renkli granny karenin birleştirilmesiyle yapıldı. 130x160 cm."],
     ["Fil Desenli Çocuk Halısı", "Ev & Dekor", gul, 1290, 1, "Pamuk", 14, "fil.jpg", "Kalın penye ipten tığla örülmüş fil halı. Çocuk odasına neşe katar, 90 cm."],
     ["Bardak Altlığı Seti", "Ev & Dekor", gul, 160, 12, "Pamuk", 2, "altlik.jpg", "Renkli, yuvarlak 4'lü bardak altlığı. Sıcak kupalar masayı lekelemez."],
@@ -131,7 +111,6 @@ async function populate() {
     ["Dantel Örgü Şal", "Atkı & Şal", gul, 870, 2, "Moher", 12, "dantel_sal.jpg", "İnce moher iplikle şişte örülmüş dantel şal. Düğün ve davetlere çok yakışır."],
     ["Tığ İşi Yazlık Bluz", "Kazak & Hırka", gul, 560, 3, "Bambu", 6, "bustiyer.jpg", "Mavi tonlarında, askılı tığ işi yazlık bluz. Bambu iplik terletmez."],
 
-    // Her kategoride en az 20 ürün olsun diye eklenenler
     ["Mavi Kıvrık Kenarlı Bere", "Bere & Şapka", burak, 350, 8, "Merinos", 3, "mavi_kivrik_kenarli_bere.jpg", "Lastik örgüyle örüldüğü için her kafaya oturur, esner ama bollaşmaz."],
     ["Sarı Ponponlu Bere", "Bere & Şapka", elif, 410, 6, "Alpaka", 4, "sari_ponponlu_bere.jpg", "Yumuşacık iplikten, kaşındırmayan kış beresi."],
     ["Yeşil Salaş Bere", "Bere & Şapka", ayse, 300, 4, "Akrilik", 2, "yesil_salas_bere.jpg", "Kalın örgüsü sayesinde ayazda bile sıcak tutar."],
@@ -263,7 +242,6 @@ async function populate() {
       kategoriId: kategoriler[kategori].id, kullaniciId: satici.id,
     });
   }
-  // Onay bekleyen örnek ürünler (admin panelinde görünür). Sonuncusu el örgüsü değil, iplik: silinecek örnek.
   const bekleyenUrunler = [
     ["Örgü Yastık Kılıfı", "Ev & Dekor", ayse, 390, 2, "Pamuk", 5, "/img/urunler/yastik.jpg", "40x40 cm, düğmeli, pirinç örgüsü desenli."],
     ["Granny Kare Bardak Altlığı", "Ev & Dekor", gul, 260, 6, "Pamuk", 3, "/img/galeri/granny_kareler.jpg", "Mavi, yeşil ve krem renkli altı parça tığ işi bardak altlığı. Elde yıkanır."],
@@ -275,31 +253,25 @@ async function populate() {
       kategoriId: kategoriler[kategori].id, kullaniciId: satici.id });
   }
 
-  // ---------- Siparişler ve yorumlar ----------
-  // can birkaç şey almış: bazıları teslim edilmiş (yorum yazabilir), biri kargoda, biri hazırlanıyor.
-  // Bir de misafir (üye olmayan) alışverişi var.
   const misafir = { adSoyad: "Selin Kaya", telefon: "05559876543", eposta: "selin@ornek.com", adres: "Cumhuriyet Cad. No:45, Konak / İzmir" };
   const siparisler = [
-    // [alıcı (null = misafir), ürün, adet, durum, not, sipariş no, kaç gün önce]
     [can, "El Örgüsü Bere", 1, "teslim", "Hardal renk olursa çok sevinirim.", "IL-1001", 30],
     [can, "Bebek Patiği", 2, "teslim", "Yeğenim için, mavi olsun lütfen.", "IL-1002", 24],
     [can, "Amigurumi Ayıcık", 1, "kargoda", null, "IL-1003", 5],
     [can, "Pembe Motifli Hırka", 1, "hazirlaniyor", "M beden. Hediye paketi yapabilir misiniz?", "IL-1004", 2],
     [elif, "Amigurumi Tavşan", 1, "teslim", null, "IL-1005", 20],
     [mehmet, "El Örgüsü Bere", 1, "teslim", null, "IL-1006", 18],
-    [null, "Çizgili Yün Çorap", 2, "hazirlaniyor", null, "IL-1007", 1],      // misafir
-    [null, "Tığ İşi Çiçek Buketi", 1, "hazirlaniyor", null, "IL-1007", 1],   // aynı misafir, aynı sepet
-    // Sunum için: deniz tavşanı teslim aldı ama yorum yazmadı; Ayşe'nin iki yeni siparişi ve kargoda bir beresi var
+    [null, "Çizgili Yün Çorap", 2, "hazirlaniyor", null, "IL-1007", 1],
+    [null, "Tığ İşi Çiçek Buketi", 1, "hazirlaniyor", null, "IL-1007", 1],
     [deniz, "Amigurumi Tavşan", 1, "teslim", null, "IL-1008", 12],
     [deniz, "Çizgili Yün Atkı", 1, "hazirlaniyor", "Hediye olacak, küçük bir not kartı ekler misiniz?", "IL-1009", 1],
     [defne, "Saç Örgülü Kazak", 1, "hazirlaniyor", "S beden lütfen.", "IL-1010", 1],
     [kerem, "Bebek Kazağı", 1, "hazirlaniyor", "6-9 ay için, yeşil olabilir mi?", "IL-1011", 1],
     [defne, "El Örgüsü Bere", 1, "kargoda", null, "IL-1012", 4],
   ];
-  const siparisKayitlari = {};   // mesajları bağlamak için: "IL-1004" -> sipariş satırı
+  const siparisKayitlari = {};
   for (const [alici, baslik, adet, durum, aliciNotu, siparisNo, gun] of siparisler) {
     const urun = urunler[baslik];
-    // Üyeyse bilgileri hesabından, misafirse yukarıdaki misafir bilgilerinden
     let kisi = misafir;
     if (alici) kisi = { adSoyad: alici.adSoyad || alici.kullaniciAdi, telefon: alici.telefon || "05000000000", eposta: alici.eposta || alici.kullaniciAdi + "@ornek.com", adres: alici.adres || "Örnek Mah. No:1, " + alici.sehir };
     siparisKayitlari[siparisNo] = await Siparis.create({
@@ -317,11 +289,7 @@ async function populate() {
   for (const [k, baslik, puan, metin] of yorumlar) await Yorum.create({ puan, metin, kullaniciId: k.id, urunId: urunler[baslik].id });
   for (const baslik in urunler) await puanGuncelle(urunler[baslik].id);
 
-  // ---------- Mesajlar ----------
-  // can ile Ayşe hırka hakkında yazışıyor; son mesajı Ayşe henüz okumadı (menüde rozet görünür).
-  // Mehmet kargo bilgisini yazmış, can okumadı.
   const mesajlar = [
-    // [sipariş no, yazan, metin, okundu mu]
     ["IL-1004", can, "Merhaba, M beden olacak ama kolları biraz uzun olabilir mi? Kolum uzun da :)", true],
     ["IL-1004", ayse, "Merhaba Can Bey, tabii. Kolları 3 cm uzun örerim. Pembe tonu aynı kalsın mı, yoksa gül kurusu da yapabilirim?", true],
     ["IL-1004", can, "Pembe kalsın, hediye paketi de olursa çok iyi olur. Teşekkürler!", false],
@@ -332,14 +300,10 @@ async function populate() {
     await Mesaj.create({ metin, okundu, siparisId: siparisKayitlari[siparisNo].id, gonderenId: yazan.id });
   }
 
-  // ---------- Favoriler ----------
   await can.addFavoriler([urunler["Kalın Örgü Battaniye"], urunler["Saç Örgülü Kazak"], urunler["Tığ İşi Çiçek Buketi"]]);
   await elif.addFavoriler([urunler["Çizgili Yün Atkı"]]);
 
-  // ---------- Galeri: albümlere ayrılmış atölye fotoğrafları ----------
-  // Resimler public/img/galeri/ klasöründe. Bazıları bir örgücünün atölyesinden (mağazasına bağlantı verilir).
   const galeri = [
-    // [dosya, açıklama, albüm, örgücü (yoksa null)]
     ["orgu_eller.jpg", "Şişte yeni bir örgü", "Örerken", elif],
     ["yumak.jpg", "Yeni gelen yumaklar", "İplikler", null],
     ["ip_rafi.jpg", "Renklere göre dizilmiş ipler", "Atölyeden", elif],
@@ -372,7 +336,6 @@ async function populate() {
     await Galeri.create({ resim: "/img/galeri/" + dosya, aciklama, album, kullaniciId: orgucu ? orgucu.id : null });
   }
 
-  // ---------- Duyurular ----------
   const duyurular = [
     ["İlmek açıldı!", "El örgüsü ürünlerin buluşma yeri İlmek yayında. Kazaklardan amigurumilere, örgücülerin elinden çıkan her şey burada. Beğendiklerinizi favorilere ekleyin, örgücülere sipariş talebi gönderin.", "2026-11-10T10:00:00"],
     ["Sen de örgülerini sat", "Örgü ören herkes üye olup kendi mağazasını açabilir. Ürünlerinizi iplik türü ve hazırlanma süresiyle ekleyin, yönetici onayından sonra yayınlanır.", "2026-11-18T12:00:00"],
@@ -382,7 +345,6 @@ async function populate() {
     await Duyuru.create({ baslik, slug: slugField(baslik), icerik, tarih });
   }
 
-  // ---------- S.S.S. ----------
   await Soru.bulkCreate([
     { soru: "Üye olmadan alışveriş yapabilir miyim?", cevap: "Evet. Sepete ekleyip ödeme sayfasında adres ve kart bilgilerini yazmanız yeterli. Siparişinizi daha sonra 'Sipariş sorgula' sayfasından numara ve e-posta adresinizle görebilirsiniz. Üye olursanız adresiniz kayıtlı kalır, her seferinde yazmazsınız.", yayinda: true },
     { soru: "Kart bilgilerim saklanıyor mu?", cevap: "Hayır. Kart numaranızın sadece son 4 hanesi siparişte görünsün diye kaydedilir. Kartın tamamı ve CVV hiçbir yere yazılmaz. (Bu bir ders projesidir, gerçek ödeme alınmaz.)", yayinda: true },
@@ -390,7 +352,6 @@ async function populate() {
     { soru: "Her ürüne yorum yazabilir miyim?", cevap: "Hayır, sadece satın alıp teslim aldığınız ürünlere yorum yazabilirsiniz. Böylece yorumlar gerçek alıcılardan gelir.", yayinda: true },
     { soru: "Örgüler neden hemen gönderilmiyor?", cevap: "Ürünlerin çoğu sipariş üzerine elde örülüyor. Her ürünün sayfasında 'Hazırlanma' süresi yazıyor; ödemeden sonra o kadar günde örülüp kargoya verilir.", yayinda: true },
     { soru: "Yün ürünleri nasıl yıkamalıyım?", cevap: "Yün, merinos ve alpaka ürünleri 30 derecede elde, yün şampuanıyla yıkayın, sıkmadan düz bir yüzeyde kurutun. Pamuklu ürünler makinede hassas programda yıkanabilir.", yayinda: true },
-    // Cevapsız örnek sorular (admin panelinde cevap bekler)
     { soru: "Kendi rengimi seçebilir miyim?", cevap: null, yayinda: false },
     { soru: "Siparişimi kargoya verilmeden iptal edebilir miyim?", cevap: null, yayinda: false },
     { soru: "Hediye paketi yapıyor musunuz?", cevap: null, yayinda: false },

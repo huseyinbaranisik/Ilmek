@@ -1,5 +1,3 @@
-// Bir ürünün ortalama puanını ve yorum sayısını yeniden hesaplar.
-// Yorum eklenince, güncellenince ya da silinince çağrılır.
 const Urun = require("../models/urun");
 const Yorum = require("../models/yorum");
 
@@ -11,7 +9,7 @@ async function puanGuncelle(urunId) {
     toplam = toplam + yorum.puan;
   }
 
-  let ortalama = 0;               // hiç yorum yoksa 0
+  let ortalama = 0;
   if (yorumlar.length > 0) {
     ortalama = toplam / yorumlar.length;
   }

@@ -1,7 +1,6 @@
 <%- include('../partials/ust', { sayfaBaslik: 'Kullanıcılar · Admin' }) %>
 <%- include('../partials/admin-menu') %>
 
-<!-- Yeni hesap. Her formda gizli _csrf alanı var: csurf onsuz gelen POST isteğini 403 ile reddeder. -->
 <details class="kutu mb-4 kullanici-ekle" <%= hata ? 'open' : '' %>>
   <summary class="fw-semibold"><i class="bi bi-person-plus turuncu"></i> Kullanıcı ekle</summary>
   <% if (hata) { %><div class="bilgi hata mt-3"><i class="bi bi-exclamation-circle"></i> <span><%= hata %></span></div><% } %>
@@ -35,7 +34,6 @@
       <% }) %>
     </div>
 
-    <!-- Sadece "Mağaza sahibi" seçilince görünür (stil.css, :has ile) -->
     <div class="row g-2 mt-1 magaza-alanlari">
       <div class="col-md-8">
         <label class="kucuk soluk" for="yeni-magaza">Mağaza adı</label>
@@ -51,7 +49,6 @@
   </form>
 </details>
 
-<!-- Türe göre süzme -->
 <div class="iplik-cipleri">
   <a href="/admin/kullanicilar" class="<%= !tur ? 'aktif' : '' %>">Hepsi (<%= toplam %>)</a>
   <% Object.entries(TURLER).forEach(([kod, ad]) => { %>
@@ -71,7 +68,6 @@
       </div>
       <span class="rozet <%= k.tur === 'admin' ? 'sari-rozet' : k.tur === 'satici' ? 'yesil-rozet' : 'durum-mavi' %>"><%= TURLER[k.tur] %></span>
 
-      <!-- Yetki düğmeleri. Admin kendi yetkisini değiştiremez. -->
       <% if (!benim) { %>
         <div class="yetki-dugmeleri">
           <form action="/admin/kullanicilar/<%= k.id %>/rol" method="post"
@@ -82,7 +78,6 @@
             <button class="btn-cizgi kucuk-dugme"><%= k.tur === 'admin' ? 'Üye yap' : 'Admin yap' %></button>
           </form>
           <% if (k.magazaAdi) { %>
-            <!-- Mağazayı kapat: nedeni yazılır, ürünleri yayından kalkar -->
             <details class="kapat-ac">
               <summary class="btn-sil">Mağazayı kapat</summary>
               <form action="/admin/kullanicilar/<%= k.id %>/magaza-kapat" method="post" class="kapat-form">

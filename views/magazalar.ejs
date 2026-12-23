@@ -9,7 +9,6 @@
 <div class="magaza-izgara">
   <% magazalar.forEach(m => { %>
     <a href="/magaza/<%= m.kullaniciAdi %>" class="magaza-kart">
-      <!-- Mağazanın ilk 3 ürününün resmi -->
       <div class="magaza-resimler">
         <% m.urunler.slice(0, 3).forEach(u => { %><img src="<%= u.resim %>" alt=""><% }) %>
       </div>

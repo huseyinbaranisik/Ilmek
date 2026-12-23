@@ -1,43 +1,29 @@
-// ============================================================
-//  site.js - Bütün sayfalarda çalışan script
-//  1) Sepet (tarayıcıda, localStorage)   2) Favori (kalp)   3) Nabız: online sayısı
-//  4) Ürün sayfasında adet x fiyat       5) Ürün formunda resim önizleme
-// ============================================================
-const csrf = document.querySelector('meta[name="csrf-token"]').content;   // CSRF anahtarı
+const csrf = document.querySelector('meta[name="csrf-token"]').content;
 
-// Para yazdırma: 1250 -> "1.250 ₺"
 function tl(sayi) {
   return sayi.toLocaleString('tr-TR') + ' ₺';
 }
 
-// Çift tıklama: aynı form ikinci kez gönderilmesin (iki sipariş, iki başvuru oluşmasın)
 document.addEventListener('submit', function (olay) {
   const form = olay.target;
-  if (olay.defaultPrevented || form.method !== 'post') return;   // confirm() penceresinde "İptal" dendiyse sayma
+  if (olay.defaultPrevented || form.method !== 'post') return;
   if (form.dataset.gonderildi) olay.preventDefault();
   form.dataset.gonderildi = '1';
 });
-// Tarayıcıda "geri" ile dönülürse form tekrar kullanılabilsin
 window.addEventListener('pageshow', function () {
   document.querySelectorAll('form[data-gonderildi]').forEach(function (form) { delete form.dataset.gonderildi; });
 });
 
-// Altta birkaç saniye görünüp kaybolan küçük bildirim
 function bildirim(metin) {
   const eski = document.querySelector('.bildirim');
   if (eski) eski.remove();
   const kutu = document.createElement('div');
   kutu.className = 'bildirim';
-  kutu.textContent = metin;   // textContent: metin HTML olarak çalışmaz (XSS olmasın)
+  kutu.textContent = metin;
   document.body.append(kutu);
   setTimeout(function () { kutu.remove(); }, 4000);
 }
 
-// ============================================================
-//  0) KOYU TEMA
-//  Sayfa açılırken tema ust.ejs içindeki küçük script ile zaten uygulandı.
-//  Burada sadece düğmeye basınca değiştirip tarayıcıya kaydediyoruz.
-// ============================================================
 const temaDugme = document.getElementById('tema-dugme');
 if (temaDugme) {
   temaDugme.addEventListener('click', function () {
@@ -54,13 +40,6 @@ if (temaDugme) {
   });
 }
 
-// ============================================================
-//  1) SEPET
-//  Sepet tarayıcının localStorage'ında "sepet" adıyla tutulur:  [{ "id": 3, "adet": 2 }, ...]
-//  Sunucuya hiç gitmez, bu yüzden misafir de sepet oluşturabilir.
-//  Fiyat burada tutulmaz, ödeme sırasında sunucu fiyatı veritabanından alır.
-// ============================================================
-// Sepeti okur ve temizler: bozuk satırları atar, aynı ürünün satırlarını birleştirir.
 function sepetiOku() {
   const yazi = localStorage.getItem('sepet');
   if (!yazi) return [];
@@ -86,7 +65,6 @@ function sepetiKaydet(sepet) {
   sepetSayisiniGoster();
 }
 
-// Üst menüdeki sepet rozetine toplam adet yazılır
 function sepetSayisiniGoster() {
   const rozet = document.getElementById('sepet-sayi');
   if (!rozet) return;
@@ -97,7 +75,6 @@ function sepetSayisiniGoster() {
 }
 sepetSayisiniGoster();
 
-// Ürün sayfasındaki "Sepete ekle" düğmesi
 const sepeteEkleDugmesi = document.querySelector('[data-sepete-ekle]');
 if (sepeteEkleDugmesi) {
   sepeteEkleDugmesi.addEventListener('click', function () {
@@ -108,7 +85,7 @@ if (sepeteEkleDugmesi) {
     const sepet = sepetiOku();
     let bulundu = false;
     for (const parca of sepet) {
-      if (parca.id == id) {          // ürün zaten sepetteyse adedini artır
+      if (parca.id == id) {
         parca.adet = parca.adet + adet;
         if (parca.adet > stok) parca.adet = stok;
         bulundu = true;
@@ -120,7 +97,6 @@ if (sepeteEkleDugmesi) {
   });
 }
 
-// Sepetteki ürünlerin adı, fiyatı, resmi sunucudan alınır: /api/sepet?idler=3,5
 async function sepetUrunleriniGetir() {
   const sepet = sepetiOku();
   if (sepet.length == 0) return [];
@@ -128,9 +104,6 @@ async function sepetUrunleriniGetir() {
   const cevap = await fetch('/api/sepet?idler=' + idler);
   const urunler = await cevap.json();
 
-  // Sepetteki adetle sunucudan gelen bilgiyi birleştir.
-  // Sunucu satıştan kalkmış ürünleri döndürmez; onları ve tükenenleri sepetten çıkar,
-  // adedi stoktan fazlaysa stoka indir. Değişiklik olduysa tarayıcıdaki sepeti de güncelle.
   const liste = [];
   const temizSepet = [];
   let degisti = false;
@@ -152,7 +125,6 @@ async function sepetUrunleriniGetir() {
   return liste;
 }
 
-// ---------- Sepet sayfası (/sepet) ----------
 async function sepetSayfasiniDoldur() {
   const listeKutusu = document.getElementById('sepet-listesi');
   if (!listeKutusu) return;
@@ -168,7 +140,6 @@ async function sepetSayfasiniDoldur() {
   let toplam = 0;
   for (const urun of urunler) {
     toplam = toplam + urun.fiyat * urun.adet;
-    // Satırı elle oluşturuyoruz. Ürün adı gibi yazıları textContent ile koyuyoruz (XSS olmasın).
     const satir = document.createElement('div');
     satir.className = 'satir';
     satir.innerHTML =
@@ -184,7 +155,6 @@ async function sepetSayfasiniDoldur() {
     satir.querySelector('.adet-kontrol span').textContent = urun.adet;
     satir.querySelector('.satir-tutar').textContent = tl(urun.fiyat * urun.adet);
 
-    // + / − / çıkar düğmeleri
     satir.querySelector('[data-arttir]').onclick = function () { adetDegistir(urun.id, 1, urun.stok); };
     satir.querySelector('[data-azalt]').onclick = function () { adetDegistir(urun.id, -1, urun.stok); };
     satir.querySelector('[data-cikar]').onclick = function () { adetDegistir(urun.id, -1000, urun.stok); };
@@ -205,21 +175,19 @@ function adetDegistir(id, fark, stok) {
       }
     }
   }
-  // Adedi 0 olanları sepetten çıkar
   sepet = sepet.filter(function (p) { return p.adet > 0; });
   sepetiKaydet(sepet);
   sepetSayfasiniDoldur();
 }
 sepetSayfasiniDoldur();
 
-// ---------- Ödeme sayfası (/odeme) ----------
 async function odemeSayfasiniDoldur() {
   const ozet = document.getElementById('odeme-ozet');
   if (!ozet) return;
 
   const urunler = await sepetUrunleriniGetir();
   if (urunler.length == 0) {
-    location.href = '/sepet';   // sepet boşsa ödeme sayfasında işi yok
+    location.href = '/sepet';
     return;
   }
   ozet.innerHTML = '';
@@ -239,19 +207,16 @@ async function odemeSayfasiniDoldur() {
 }
 odemeSayfasiniDoldur();
 
-// Ödeme formu gönderilirken sepeti gizli alana JSON olarak koy
 const odemeFormu = document.getElementById('odeme-formu');
 if (odemeFormu) {
   odemeFormu.addEventListener('submit', function () {
     document.getElementById('sepet-alani').value = JSON.stringify(sepetiOku());
   });
-  // Kart numarasını 4'erli grupla yaz: 1234 5678 ...
   const kartNo = document.getElementById('kartNo');
   kartNo.addEventListener('input', function () {
     const rakamlar = kartNo.value.replace(/\D/g, '').slice(0, 16);
     kartNo.value = rakamlar.replace(/(\d{4})(?=\d)/g, '$1 ');
   });
-  // Son kullanma: 0828 -> 08/28
   const sonKullanma = document.getElementById('sonKullanma');
   sonKullanma.addEventListener('input', function () {
     const rakamlar = sonKullanma.value.replace(/\D/g, '').slice(0, 4);
@@ -260,9 +225,6 @@ if (odemeFormu) {
   });
 }
 
-// ============================================================
-//  2) FAVORİ (kalp) - sadece üyeler
-// ============================================================
 const favoriler = window.favoriIdler || [];
 
 function kalpleriGuncelle() {
@@ -286,9 +248,7 @@ document.addEventListener('click', async function (olay) {
   olay.preventDefault();
   const id = parseInt(kalp.dataset.favori);
   try {
-    // CSRF anahtarı başlıkta gönderilir
     const cevap = await fetch('/hesap/favori/' + id, { method: 'POST', headers: { 'x-csrf-token': csrf } });
-    // Ürün bu arada satıştan kalktıysa sunucu 404 döner: listeye dokunma
     if (!cevap.ok) {
       bildirim('Bu ürün artık satışta değil.');
       return;
@@ -299,7 +259,7 @@ document.addEventListener('click', async function (olay) {
       bildirim('Favorilere eklendi');
     } else {
       const sira = favoriler.indexOf(id);
-      if (sira >= 0) favoriler.splice(sira, 1);   // -1 ise splice listenin SONUNU silerdi
+      if (sira >= 0) favoriler.splice(sira, 1);
       bildirim('Favorilerden çıkarıldı');
     }
     kalpleriGuncelle();
@@ -308,24 +268,17 @@ document.addEventListener('click', async function (olay) {
   }
 });
 
-// ============================================================
-//  3) NABIZ: 15 saniyede bir "buradayım" (online sayısı için)
-// ============================================================
 async function nabiz() {
   try {
     const cevap = await fetch('/api/nabiz', { method: 'POST', headers: { 'x-csrf-token': csrf } });
     const veri = await cevap.json();
     document.getElementById('online-sayi').textContent = veri.online;
   } catch (e) {
-    // internet giderse sessizce geç
   }
 }
 nabiz();
 setInterval(nabiz, 15000);
 
-// ============================================================
-//  4) Ürün sayfası: adet değişince toplam
-// ============================================================
 const adetKutusu = document.getElementById('adet');
 if (adetKutusu) {
   adetKutusu.addEventListener('input', function () {
@@ -334,9 +287,6 @@ if (adetKutusu) {
   });
 }
 
-// ============================================================
-//  5) Ürün formu: seçilen resmi hemen göster
-// ============================================================
 const resimSec = document.getElementById('resim-sec');
 if (resimSec) {
   resimSec.addEventListener('change', function () {
@@ -345,8 +295,6 @@ if (resimSec) {
   });
 }
 
-// ---------- Site haritası: "Tümünü aç" / "Tümünü kapat" ----------
-// Dallar <details> etiketi; tek tek açıp kapamak JavaScript'siz çalışır, bu sadece hepsini birden yapar.
 document.querySelectorAll('[data-harita]').forEach(function (dugme) {
   dugme.addEventListener('click', function () {
     const ac = dugme.dataset.harita === 'ac';
@@ -354,10 +302,6 @@ document.querySelectorAll('[data-harita]').forEach(function (dugme) {
   });
 });
 
-// ---------- Galeri: dolum çubuğu bitince sonraki fotoğrafa geç ----------
-// Çubuğun dolması CSS animasyonu (stil.css -> @keyframes dolum). Animasyon bitince bu olay gelir;
-// sonraki fotoğrafın adresi sağ okun href'inde yazılı. location.replace geçmişi doldurmasın diye:
-// "geri" tuşu galeriye döner, 20 fotoğraf geri gitmez.
 document.querySelectorAll('.buyut .dolum').forEach(function (dolum) {
   dolum.addEventListener('animationend', function () {
     const buyut = dolum.closest('.buyut');

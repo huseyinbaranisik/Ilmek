@@ -6,7 +6,6 @@
   </div>
 </div>
 
-<!-- Albüm düğmeleri: tıklanınca adrese ?album=İplikler eklenir -->
 <div class="iplik-cipleri" id="galeri">
   <a href="/galeri" class="<%= !album ? 'aktif' : '' %>">Hepsi (<%= toplam %>)</a>
   <% albumler.forEach(a => { %>
@@ -30,12 +29,7 @@
   <div class="bos-durum"><i class="bi bi-images"></i><p>Bu albümde henüz fotoğraf yok.</p></div>
 <% } %>
 
-<!-- Büyük görünüm: adres #resim-ID olunca CSS (:target) ile açılır, JavaScript gerekmez.
-     Oklar bir önceki / bir sonraki fotoğrafın #resim-ID adresine gider (sondan başa döner).
-     Alttaki noktalar Instagram'daki gibi: o anki fotoğraf ortada geniş bir çubuk, içi 5 saniyede dolar,
-     dolunca public/js/site.js bir sonraki fotoğrafa geçer. Fotoğrafın üstüne gelince durur. -->
 <%
-  // Ekranda en fazla 7 nokta: o anki fotoğraf ortada, iki yanında 3'er komşu (sondan başa döner)
   const NOKTA = Math.min(7, resimler.length);
   const SOL = Math.floor((NOKTA - 1) / 2);
 %>
@@ -55,10 +49,8 @@
         <div class="noktalar" aria-label="Fotoğraflar">
           <% for (let k = -SOL; k < NOKTA - SOL; k++) { const r2 = resimler[(i + k + resimler.length) % resimler.length]; %>
             <% if (k === 0) { %>
-              <!-- O anki fotoğraf: geniş çubuk, içindeki dolum çubuğu süreyi gösterir -->
               <span class="nokta simdiki" aria-current="true"><span class="dolum"></span></span>
             <% } else { %>
-              <!-- Kenara uzaklaştıkça küçülür (uzak-1, uzak-2, uzak-3) -->
               <a href="#resim-<%= r2.id %>" class="nokta uzak-<%= Math.abs(k) %>" aria-label="<%= r2.aciklama || 'Fotoğraf' %>"></a>
             <% } %>
           <% } %>

@@ -7,7 +7,6 @@
   </div>
 </div>
 
-<!-- Dosya yüklenen form (multipart): CSRF anahtarı adreste gider, çünkü csurf multer'dan önce çalışır -->
 <form action="<%= adres %>?_csrf=<%= csrfToken %>" method="post" enctype="multipart/form-data" class="row g-4">
   <div class="col-md-5">
     <label class="form-etiket">Ürün resmi <%= urun ? '(değiştirmek istemiyorsan boş bırak)' : '' %></label>

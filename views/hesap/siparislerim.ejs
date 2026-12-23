@@ -10,7 +10,6 @@
 <div class="d-grid gap-3">
   <% siparisler.forEach(s => { %>
     <div class="siparis-kart">
-      <!-- Satıştan kalkmış ürünün sayfası yok (404), o yüzden bağlantı verilmez -->
       <% if (s.urun.onayli) { %><a href="/urun/<%= s.urun.slug %>"><img src="<%= s.urun.resim %>" alt="" class="mini-resim buyuk"></a><% } else { %><img src="<%= s.urun.resim %>" alt="" class="mini-resim buyuk"><% } %>
       <div class="flex-grow-1 min-w-0">
         <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -22,13 +21,11 @@
           · <%= s.adet %> adet · <b><%= tl(s.toplam) %></b> · <%= tarihYaz(s.createdAt) %>
           · <a href="/siparis/<%= s.siparisNo %>"><%= s.siparisNo %></a>
         </div>
-        <!-- Sipariş adımları: hangi aşamada olduğunu gösteren çizgi -->
         <ol class="adimlar">
           <% adimlar.forEach((a, i) => { %><li class="<%= i <= adimlar.indexOf(s.durum) ? 'tamam' : '' %>"><%= DURUMLAR[a].ad %></li><% }) %>
         </ol>
       </div>
       <div class="d-flex flex-column gap-2 align-items-stretch">
-        <!-- Örgücüyle bu sipariş hakkında yazış; okunmamış mesaj varsa sayısı -->
         <a href="/hesap/siparis/<%= s.id %>/mesajlar" class="btn-cizgi kucuk-btn"><i class="bi bi-chat-dots"></i> Mesaj<% if (okunmamislar[s.id]) { %> <span class="rozet kiremit-rozet"><%= okunmamislar[s.id] %></span><% } %></a>
         <% if (s.durum == 'teslim' && s.urun.onayli) { %>
           <a href="/urun/<%= s.urun.slug %>#yorumlar" class="btn-cizgi kucuk-btn"><i class="bi bi-star"></i> <%= yorumlananlar.includes(s.urunId) ? 'Yorumunu düzenle' : 'Yorum yaz' %></a>

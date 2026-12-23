@@ -1,9 +1,8 @@
-// Admin paneli. router.use(isAdmin) sayesinde bu dosyadaki BÜTÜN adresler korunur.
 const express = require("express");
 const router = express.Router();
 const adminController = require("../controller/admin");
 const isAdmin = require("../middleware/isAdmin");
-const resimYukle = require("../helpers/yukle");   // multer + içerik kontrolü
+const resimYukle = require("../helpers/yukle");
 
 router.use(isAdmin);
 
@@ -31,16 +30,16 @@ router.get("/galeri", adminController.galeri);
 router.post("/galeri", resimYukle, adminController.galeriEkle);
 router.post("/galeri/:id/sil", adminController.galeriSil);
 
-router.get("/basvurular", adminController.basvurular);              // mağaza başvuruları
+router.get("/basvurular", adminController.basvurular);
 router.post("/basvurular/:id/onayla", adminController.basvuruOnayla);
 router.post("/basvurular/:id/reddet", adminController.basvuruReddet);
 
-router.get("/kullanicilar", adminController.kullanicilar);                 // ?tur=uye|satici|admin
-router.post("/kullanicilar", adminController.kullaniciEkle);                // yeni hesap
-router.post("/kullanicilar/:id/rol", adminController.rolDegistir);          // admin yap / üye yap
-router.post("/kullanicilar/:id/magaza-kapat", adminController.magazaKapat); // mağaza yetkisini geri al
+router.get("/kullanicilar", adminController.kullanicilar);
+router.post("/kullanicilar", adminController.kullaniciEkle);
+router.post("/kullanicilar/:id/rol", adminController.rolDegistir);
+router.post("/kullanicilar/:id/magaza-kapat", adminController.magazaKapat);
 
-router.get("/kayitlar", adminController.kayitlar);   // işlem kaydı (?islem=giris-hatali)
-router.get("/eposta", adminController.epostalar);    // deneme posta kutusu (sahte e-postalar)
+router.get("/kayitlar", adminController.kayitlar);
+router.get("/eposta", adminController.epostalar);
 
 module.exports = router;

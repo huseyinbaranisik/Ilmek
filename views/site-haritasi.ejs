@@ -1,7 +1,6 @@
 <%- include('partials/ust', { sayfaBaslik: 'Site haritası' }) %>
 <div class="sayfa-ust">
   <h1>Site haritası</h1>
-  <!-- Dallar <details> ile tek tek açılıp kapanır; bu iki düğme hepsini birden yapar (public/js/site.js) -->
   <div class="d-flex gap-2">
     <button type="button" class="btn-cizgi kucuk-dugme" data-harita="ac"><i class="bi bi-plus-square"></i> Tümünü aç</button>
     <button type="button" class="btn-cizgi kucuk-dugme" data-harita="kapat"><i class="bi bi-dash-square"></i> Tümünü kapat</button>
@@ -14,14 +13,12 @@
       <li><a href="/">Ana sayfa</a></li>
       <li><a href="/urunler">Tüm ürünler</a></li>
       <li>
-        <!-- Alt dalı olan madde: <summary> tıklanınca altındaki liste açılır/kapanır -->
         <details class="dal" open>
           <summary><a href="/magazalar">Mağazalar</a> <span class="soluk kucuk">(<%= magazalar.length %>)</span></summary>
           <ul><% magazalar.forEach(m => { %><li><a href="/magaza/<%= m.kullaniciAdi %>"><%= m.magazaAdi || m.kullaniciAdi %></a></li><% }) %></ul>
         </details>
       </li>
       <li>
-        <!-- Galeri > albümler > yüklenen fotoğraflar (küçük resimleriyle) -->
         <details class="dal">
           <summary><a href="/galeri">Galeri</a> <span class="soluk kucuk">(<%= albumler.reduce((t, a) => t + a.resimler.length, 0) %>)</span></summary>
           <ul>
@@ -50,7 +47,6 @@
     <ul class="harita">
       <% kategoriler.forEach(k => { %>
         <li>
-          <!-- Kategoriler başta kapalı: 20'şer ürünle sayfa çok uzamasın -->
           <details class="dal">
             <summary><a href="/kategori/<%= k.slug %>"><%= k.ad %></a> <span class="soluk kucuk">(<%= k.urunler.length %>)</span></summary>
             <ul><% k.urunler.forEach(u => { %><li><a href="/urun/<%= u.slug %>"><%= u.baslik %></a></li><% }) %></ul>

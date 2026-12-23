@@ -1,4 +1,3 @@
-// Sayaçlar. Şimdilik tek satır var: ad="ziyaretci"
 const { DataTypes } = require("sequelize");
 const db = require("../data/db");
 

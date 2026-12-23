@@ -48,7 +48,7 @@ HTML'in içine `<%= %>` ile veri yazabiliyoruz. Ortak parçalar `views/partials/
 **Sequelize** ile **SQLite**. Derste Sequelize'ı MySQL ile kullandık. Burada `data/db.js` içinde sadece `dialect: "sqlite"` farklı; modeller, `findAll`, `create`, `hasMany` gibi bütün kod dersteki gibi. SQLite ayrı bir sunucu gerektirmiyor, veritabanı tek bir dosya (`ilmek.db`).
 
 **Tablolar neler, ilişkiler nasıl?**
-Modeller `models/` içinde, ilişkiler `index.js`'in "İlişkiler" bölümünde:
+Modeller `models/` içinde, ilişkiler `index.js` içinde, `Rol.hasMany(Kullanici, ...)` satırından başlıyor:
 - `rol` 1 → çok `kullanici` (dersteki `usercategory` → `users` gibi). Roller: 1 = Admin, 2 = Üye.
 - `kategori` 1 → çok `urun`.
 - `kullanici` 1 → çok `urun` (satıcı). `urun.kullanici` ürünün satıcısı.

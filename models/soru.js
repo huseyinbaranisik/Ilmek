@@ -1,4 +1,3 @@
-// S.S.S. soruları. Ziyaretçi gönderir, admin cevaplayınca yayinda=true olur.
 const { DataTypes } = require("sequelize");
 const db = require("../data/db");
 

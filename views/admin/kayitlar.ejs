@@ -5,7 +5,6 @@
   <div class="bilgi uyari"><i class="bi bi-shield-exclamation"></i> Son 24 saatte <b><%= hataliGiris %></b> hatalı ya da kilitlenen giriş denemesi var.</div>
 <% } %>
 
-<!-- İşlem türüne göre süz: ?islem=giris-hatali -->
 <div class="iplik-cipleri">
   <a href="/admin/kayitlar" class="<%= !islem ? 'aktif' : '' %>">Hepsi</a>
   <% Object.entries(ISLEMLER).forEach(([kod, i]) => { %>

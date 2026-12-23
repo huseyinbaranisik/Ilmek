@@ -9,7 +9,6 @@
       <a href="/hesap/urun/yeni" class="fw-semibold">Ürün ekle</a> · <a href="/magaza/<%= ben.kullaniciAdi %>">Mağaza sayfam</a></span></div>
 
   <% } else if (bekliyor) { %>
-    <!-- Bekleyen başvuru varken yeni form gösterilmez -->
     <div class="bilgi uyari"><i class="bi bi-hourglass-split"></i> <span><b><%= basvuru.magazaAdi %></b> başvurun admin onayı bekliyor (<%= tarihYaz(basvuru.createdAt) %>).</span></div>
     <div class="kutu mt-2">
       <div class="soluk kucuk">Gönderdiğin bilgiler</div>

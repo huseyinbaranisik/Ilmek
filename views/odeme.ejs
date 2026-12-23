@@ -1,6 +1,5 @@
 <%- include('partials/ust', { sayfaBaslik: 'Ödeme' }) %>
 <%
-  // Üyenin teslimat bilgileri kayıtlı mı? Kayıtlıysa formda tekrar sorulmaz.
   const bilgilerTam = ben && ben.adSoyad && ben.telefon && ben.eposta && ben.adres;
 %>
 <div class="sayfa-ust">
@@ -17,17 +16,14 @@
   </div>
 <% } %>
 
-<!-- Sepet tarayıcıda. Form gönderilirken site.js sepeti JSON olarak gizli "sepet" alanına koyar. -->
 <form action="/odeme" method="post" id="odeme-formu" class="row g-4">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <input type="hidden" name="sepet" id="sepet-alani">
 
   <div class="col-lg-7 d-grid gap-4 align-content-start">
-    <!-- 1) Teslimat bilgileri -->
     <div class="kutu">
       <h2 class="fs-5 fw-semibold mb-3"><span class="adim-no">1</span> Teslimat bilgileri</h2>
       <% if (bilgilerTam) { %>
-        <!-- Üye: bilgiler hesabından geliyor, tekrar yazmasına gerek yok -->
         <div class="kayitli-adres">
           <div class="fw-semibold"><%= ben.adSoyad %></div>
           <div><%= ben.adres %></div>
@@ -60,7 +56,6 @@
       <input name="aliciNotu" id="aliciNotu" class="giris-kutu w-100" maxlength="500" placeholder="Beden, renk, hediye paketi..." value="<%= form.aliciNotu || '' %>">
     </div>
 
-    <!-- 2) Kart bilgileri: her alışverişte girilir -->
     <div class="kutu">
       <h2 class="fs-5 fw-semibold mb-3"><span class="adim-no">2</span> Kart bilgileri</h2>
       <div class="row g-2">
@@ -85,7 +80,6 @@
     </div>
   </div>
 
-  <!-- 3) Sipariş özeti: site.js sepetten doldurur -->
   <div class="col-lg-5">
     <div class="kutu sepet-ozet">
       <h2 class="fs-5 fw-semibold mb-3"><span class="adim-no">3</span> Sipariş özeti</h2>

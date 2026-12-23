@@ -1,5 +1,3 @@
-// Ürün değerlendirmeleri: 1-5 yıldız + yorum.
-// Sadece ürünü satın alıp teslim almış üye yorum yazabilir (controller/hesap.js -> yorumKaydet).
 const { DataTypes } = require("sequelize");
 const db = require("../data/db");
 

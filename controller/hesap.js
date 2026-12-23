@@ -1,9 +1,4 @@
-// ============================================================
-//  controller/hesap.js - Üyelerin işlemleri
-//  Ürünlerim, gelen siparişler, siparişlerim, yorum, favori, hesap bilgileri
-//  Bu fonksiyonlara sadece giriş yapmış kullanıcılar ulaşabilir (routes/hesap.js -> isAuth middleware)
-// ============================================================
-const Op = require("sequelize").Op;   // Op.ne = eşit değil, Op.or = veya
+const Op = require("sequelize").Op;
 const Urun = require("../models/urun");
 const Kategori = require("../models/kategori");
 const Kullanici = require("../models/kullanici");
@@ -18,15 +13,10 @@ const puanGuncelle = require("../helpers/puan");
 const dosya = require("../helpers/dosya");
 const girdi = require("../helpers/girdi");
 
-// Oturumdaki kullanıcının veritabanındaki kaydı
 function beniBul(req) {
   return Kullanici.findByPk(req.session.kullanici.id);
 }
 
-// ================= MAĞAZA BAŞVURUSU =================
-// Üye mağaza adını kendisi yazıp satıcı olamaz: başvurur, admin onaylar (controller/admin.js -> basvuruOnayla).
-
-// Kullanıcının en son başvurusu (bekliyor mu, reddedildi mi?)
 function sonBasvuru(kullaniciId) {
   return Basvuru.findOne({ where: { kullaniciId: kullaniciId }, order: [["createdAt", "DESC"], ["id", "DESC"]] });
 }
@@ -41,7 +31,6 @@ async function magazaBasvuru(req, res, next) {
   }
 }
 
-// Başvuru formunda sorun varsa hata mesajını, yoksa null döndürür
 async function basvuruHatasi(form, benimId) {
   if (form.magazaAdi.length < 3) {
     return "Mağaza adı en az 3 karakter olmalı.";
@@ -60,7 +49,7 @@ async function magazaBasvuruGonder(req, res, next) {
   try {
     const ben = await beniBul(req);
     if (ben.magazaAdi) {
-      return res.redirect("/hesap/urunlerim");    // zaten mağazası var
+      return res.redirect("/hesap/urunlerim");
     }
 
     const bekleyen = await Basvuru.findOne({ where: { kullaniciId: ben.id, durum: "bekliyor" } });
@@ -94,7 +83,6 @@ async function magazaBasvuruGonder(req, res, next) {
   }
 }
 
-// ================= ÜRÜNLERİM (satıcı) =================
 async function urunlerim(req, res, next) {
   try {
     const urunler = await Urun.findAll({
@@ -108,7 +96,6 @@ async function urunlerim(req, res, next) {
   }
 }
 
-// Adresteki :id'li ürünü bulur. Yoksa ya da başkasınınsa null.
 async function kendiUrunum(req) {
   const urun = await Urun.findByPk(req.params.id);
   if (!urun) {
@@ -120,14 +107,13 @@ async function kendiUrunum(req) {
   return urun;
 }
 
-// Hem "yeni ürün" hem "düzenle" aynı formu kullanır. Adreste :id varsa düzenleme.
 async function urunFormu(req, res, next) {
   try {
     let urun = null;
     if (req.params.id) {
       urun = await kendiUrunum(req);
       if (!urun) {
-        return next();   // yok ya da başkasının ürünü -> 404
+        return next();
       }
     }
     const kategoriler = await Kategori.findAll({ order: [["ad", "ASC"]] });
@@ -137,17 +123,14 @@ async function urunFormu(req, res, next) {
   }
 }
 
-// Formdaki ürün bilgilerini okur
 function urunFormunuOku(req) {
-  // İplik sadece listedekilerden biri olabilir
   let iplik = girdi.yazi(req.body.iplik);
   if (!Urun.IPLIKLER.includes(iplik)) {
     iplik = "Yün";
   }
 
-  // Hazırlanma süresi 1-60 gün arası (sayı değilse 3 gün)
   let hazirlikGunu = girdi.tamSayi(req.body.hazirlikGunu);
-  if (!(hazirlikGunu >= 1)) {        // NaN >= 1 de false olduğu için sayı olmayanı da yakalar
+  if (!(hazirlikGunu >= 1)) {
     hazirlikGunu = 3;
   }
   if (hazirlikGunu > 60) {
@@ -158,14 +141,13 @@ function urunFormunuOku(req) {
     baslik: girdi.yazi(req.body.baslik),
     aciklama: girdi.yazi(req.body.aciklama),
     kategoriId: girdi.yazi(req.body.kategoriId),
-    fiyat: girdi.tamSayi(req.body.fiyat),   // sadece rakam: "12.99" ya da "1e3" kabul edilmez
+    fiyat: girdi.tamSayi(req.body.fiyat),
     stok: girdi.tamSayi(req.body.stok),
     iplik: iplik,
     hazirlikGunu: hazirlikGunu,
   };
 }
 
-// Ürün formunda sorun varsa hata mesajını, yoksa null döndürür
 function urunHatasi(req, form, kategori, urun) {
   if (form.baslik == "" || !kategori) {
     return "Ürün adı ve kategori zorunlu.";
@@ -182,30 +164,27 @@ function urunHatasi(req, form, kategori, urun) {
     return "Yeni ürün için bir resim seçmelisiniz (jpg, png, webp, gif, en fazla 5 MB).";
   }
   if (req.resimHatali) {
-    return "Seçtiğiniz dosya geçerli bir resim değil (jpg, png, webp, gif).";   // düzenlerken
+    return "Seçtiğiniz dosya geçerli bir resim değil (jpg, png, webp, gif).";
   }
   return null;
 }
 
-// Var olan ürünü günceller
 async function urunuGuncelle(req, urun, veri) {
   const eskiResim = urun.resim;
-  // Düzenlenen ürün admin değilse tekrar onaya düşer
   if (!req.session.kullanici.admin) {
     veri.onayli = false;
   }
   await urun.update(veri);
   if (req.file) {
-    dosya.dosyaSil(eskiResim);   // resim değiştiyse eskisini klasörden sil
+    dosya.dosyaSil(eskiResim);
   }
   req.session.mesaj = { tur: "basari", metin: "Ürün güncellendi." };
 }
 
-// Yeni ürün oluşturur
 async function yeniUrunEkle(req, veri, baslik) {
   const admin = req.session.kullanici.admin;
   veri.slug = await slugfield.benzersizSlug(Urun, baslik);
-  veri.onayli = admin;   // admin eklerse hemen yayında, üye eklerse onay bekler
+  veri.onayli = admin;
   veri.kullaniciId = req.session.kullanici.id;
   await Urun.create(veri);
   if (admin) {
@@ -215,15 +194,10 @@ async function yeniUrunEkle(req, veri, baslik) {
   }
 }
 
-// Not: Dosya yüklenen formlarda (multipart) CSRF anahtarı adreste gelir: action="...?_csrf=..."
-// Çünkü csurf, multer formu okumadan önce çalışır ve req.body henüz boştur.
-// multer dosyayı controller'dan ÖNCE kaydeder. Bu yüzden form hatalı çıkarsa yukleneniSil(req) ile
-// o dosyayı geri siliyoruz; yoksa klasörde kimsenin kullanmadığı resimler birikir.
 async function urunKaydet(req, res, next) {
   try {
     const form = urunFormunuOku(req);
 
-    // Düzenleme mi?
     let urun = null;
     if (req.params.id) {
       urun = await kendiUrunum(req);
@@ -237,7 +211,6 @@ async function urunKaydet(req, res, next) {
       formAdresi = "/hesap/urun/" + urun.id + "/duzenle";
     }
 
-    // Kontroller
     const kategori = await Kategori.findByPk(form.kategoriId);
     const hata = urunHatasi(req, form, kategori, urun);
     if (hata) {
@@ -255,7 +228,6 @@ async function urunKaydet(req, res, next) {
       iplik: form.iplik,
       hazirlikGunu: form.hazirlikGunu,
     };
-    // Resim dosyası klasöre kaydedildi (multer), veritabanına sadece adresini yazıyoruz
     if (req.file) {
       veri.resim = "/img/yuklenen/" + req.file.filename;
     }
@@ -272,13 +244,11 @@ async function urunKaydet(req, res, next) {
   }
 }
 
-// Siparişi olan ürün silinmez, sadece satıştan kaldırılır (onayli = false).
-// Yoksa alıcıların ödenmiş siparişleri de silinirdi (ürün-sipariş ilişkisi).
 async function urunSil(req, res, next) {
   try {
     const urun = await kendiUrunum(req);
     if (!urun) {
-      return next();   // başkasının ürünü -> 404
+      return next();
     }
     const siparisSayisi = await Siparis.count({ where: { urunId: urun.id } });
     if (siparisSayisi > 0) {
@@ -286,7 +256,7 @@ async function urunSil(req, res, next) {
       req.session.mesaj = { tur: "uyari", metin: "Bu ürünün siparişleri var; silinmedi, satıştan kaldırıldı. Siparişler korunuyor." };
     } else {
       await urun.destroy();
-      dosya.dosyaSil(urun.resim);   // yüklenmiş resmi klasörden de sil
+      dosya.dosyaSil(urun.resim);
       req.session.mesaj = { tur: "basari", metin: "Ürün silindi." };
     }
     res.redirect("/hesap/urunlerim");
@@ -295,9 +265,6 @@ async function urunSil(req, res, next) {
   }
 }
 
-// ================= SİPARİŞLER =================
-
-// Alıcı olarak verdiğim siparişler
 async function siparislerim(req, res, next) {
   try {
     const benimId = req.session.kullanici.id;
@@ -307,7 +274,6 @@ async function siparislerim(req, res, next) {
       order: [["createdAt", "DESC"]],
     });
 
-    // Hangi ürünlere zaten yorum yazmış ("Yorum yaz" / "Yorumunu düzenle" düğmesi için)
     const yorumlar = await Yorum.findAll({ where: { kullaniciId: benimId } });
     const yorumlananlar = [];
     for (const yorum of yorumlar) {
@@ -321,7 +287,6 @@ async function siparislerim(req, res, next) {
   }
 }
 
-// Satıcı olarak bana gelen siparişler
 async function gelenSiparisler(req, res, next) {
   try {
     const siparisler = await Siparis.findAll({
@@ -336,7 +301,6 @@ async function gelenSiparisler(req, res, next) {
   }
 }
 
-// Sadece sıradaki duruma geçilebilir: hazırlanıyor -> kargoda -> teslim
 function siradakiDurumMu(eskiDurum, yeniDurum) {
   if (eskiDurum == "hazirlaniyor" && yeniDurum == "kargoda") {
     return true;
@@ -347,7 +311,6 @@ function siradakiDurumMu(eskiDurum, yeniDurum) {
   return false;
 }
 
-// Satıcı sipariş durumunu ilerletir
 async function siparisDurum(req, res, next) {
   try {
     const siparis = await Siparis.findByPk(req.params.id);
@@ -368,18 +331,13 @@ async function siparisDurum(req, res, next) {
   }
 }
 
-// ================= MESAJLAR =================
-// Her sipariş satırının altında alıcı ile satıcı yazışabilir.
-// Misafir siparişinde alıcının hesabı olmadığı için mesajlaşma yok (satıcı telefonla ulaşır).
-
-// Sipariş listelerinde "Mesajlar (2)" yazmak için: { siparisId: okunmamış mesaj sayısı }
 async function okunmamisSayilari(siparisler, benimId) {
   const idler = [];
   for (const siparis of siparisler) {
     idler.push(siparis.id);
   }
   const mesajlar = await Mesaj.findAll({
-    where: { siparisId: idler, okundu: false, gonderenId: { [Op.ne]: benimId } },   // siparisId: dizi -> IN (...)
+    where: { siparisId: idler, okundu: false, gonderenId: { [Op.ne]: benimId } },
   });
 
   const sayilar = {};
@@ -392,7 +350,6 @@ async function okunmamisSayilari(siparisler, benimId) {
   return sayilar;
 }
 
-// Bu siparişin yazışmasını açabilir mi? Sadece siparişin alıcısı ve satıcısı. Değilse null.
 async function konusmaSiparisi(req) {
   const siparis = await Siparis.findByPk(req.params.id, {
     include: [Urun, { model: Kullanici, as: "alici" }, { model: Kullanici, as: "satici" }],
@@ -407,7 +364,6 @@ async function konusmaSiparisi(req) {
   return siparis;
 }
 
-// Ben alıcıysam karşı taraf satıcı, satıcıysam alıcı (misafir siparişinde alıcı null)
 function karsiTarafiBul(siparis, benimId) {
   if (siparis.aliciId == benimId) {
     return siparis.satici;
@@ -415,7 +371,6 @@ function karsiTarafiBul(siparis, benimId) {
   return siparis.alici;
 }
 
-// sort() için karşılaştırma fonksiyonları: negatif sayı dönerse a önce gelir
 function eskidenYeniye(a, b) {
   return a.createdAt - b.createdAt;
 }
@@ -423,9 +378,7 @@ function sonMesajiYeniOlanOnce(a, b) {
   return b.son.createdAt - a.son.createdAt;
 }
 
-// Bir siparişin mesajlarından mesaj kutusu satırı hazırlar
 function konusmaSatiri(siparis, benimId) {
-  // Mesajları zamana göre sırala, sonuncusunu ve okunmamışları bul
   siparis.mesajlar.sort(eskidenYeniye);
   const son = siparis.mesajlar[siparis.mesajlar.length - 1];
 
@@ -445,7 +398,6 @@ function konusmaSatiri(siparis, benimId) {
   };
 }
 
-// Mesaj kutusu: içinde mesaj olan bütün siparişlerim (alıcı ya da satıcı olarak), en son yazılan en üstte
 async function mesajKutusu(req, res, next) {
   try {
     const benimId = req.session.kullanici.id;
@@ -455,7 +407,7 @@ async function mesajKutusu(req, res, next) {
         Urun,
         { model: Kullanici, as: "alici" },
         { model: Kullanici, as: "satici" },
-        { model: Mesaj, required: true },   // required: true -> sadece mesajı olan siparişler (INNER JOIN)
+        { model: Mesaj, required: true },
       ],
     });
 
@@ -470,16 +422,14 @@ async function mesajKutusu(req, res, next) {
   }
 }
 
-// Bir siparişin yazışması
 async function mesajlar(req, res, next) {
   try {
     const siparis = await konusmaSiparisi(req);
     if (!siparis) {
-      return next();   // başkasının siparişi ya da yok -> 404
+      return next();
     }
     const benimId = req.session.kullanici.id;
 
-    // Karşı tarafın yazdığı okunmamış mesajları "okundu" yap (rozet sayısı düşer)
     await Mesaj.update(
       { okundu: true },
       { where: { siparisId: siparis.id, okundu: false, gonderenId: { [Op.ne]: benimId } } }
@@ -487,7 +437,7 @@ async function mesajlar(req, res, next) {
     const mesajListesi = await Mesaj.findAll({
       where: { siparisId: siparis.id },
       include: { model: Kullanici, as: "gonderen" },
-      order: [["createdAt", "ASC"]],   // eskiden yeniye, sohbet gibi
+      order: [["createdAt", "ASC"]],
     });
     res.render("hesap/mesajlar", {
       siparis: siparis,
@@ -511,7 +461,6 @@ async function mesajGonder(req, res, next) {
       return res.redirect("/hesap/siparis/" + siparis.id + "/mesajlar");
     }
 
-    // Tarayıcı satır sonunu 2 karakter (\r\n) gönderir, 1 karakter (\n) sayalım
     const metin = girdi.yazi(req.body.metin).replaceAll("\r\n", "\n");
     if (metin.length < 1 || metin.length > 1000) {
       req.session.mesaj = { tur: "hata", metin: "Mesaj 1-1000 karakter olmalı." };
@@ -524,11 +473,8 @@ async function mesajGonder(req, res, next) {
   }
 }
 
-// ================= YORUM =================
-// Sadece ürünü teslim almış üye yorum yazabilir. Daha önce yazdıysa güncellenir.
 async function yorumKaydet(req, res, next) {
   try {
-    // Satıştan kalkmış (onaysız) ürüne yorum yazılmaz: ürün sayfası zaten 404 olur
     const urun = await Urun.findOne({ where: { id: req.params.urunId, onayli: true } });
     if (!urun) {
       return next();
@@ -555,7 +501,7 @@ async function yorumKaydet(req, res, next) {
     } else {
       await Yorum.create({ puan: puan, metin: metin, urunId: urun.id, kullaniciId: benimId });
     }
-    await puanGuncelle(urun.id); // ortalama puanı yeniden hesapla
+    await puanGuncelle(urun.id);
     req.session.mesaj = { tur: "basari", metin: "Yorumun kaydedildi, teşekkürler!" };
     res.redirect("/urun/" + urun.slug + "#yorumlar");
   } catch (hata) {
@@ -563,7 +509,6 @@ async function yorumKaydet(req, res, next) {
   }
 }
 
-// Yorumu sadece yazan kişi ya da admin silebilir
 async function yorumSil(req, res, next) {
   try {
     const yorum = await Yorum.findByPk(req.params.id, { include: Urun });
@@ -586,8 +531,6 @@ async function yorumSil(req, res, next) {
   }
 }
 
-// ================= FAVORİ =================
-// Kalp düğmesi fetch ile buraya POST atar (public/js/site.js), cevap JSON'dur.
 async function favori(req, res, next) {
   try {
     const urun = await Urun.findOne({ where: { id: req.params.urunId, onayli: true } });
@@ -595,14 +538,13 @@ async function favori(req, res, next) {
       return res.status(404).json({ hata: "Ürün bulunamadı" });
     }
     const ben = await beniBul(req);
-    // hasFavori / addFavori / removeFavori: belongsToMany ilişkisinin Sequelize'ın verdiği fonksiyonları
-    const favorideMi = await ben.hasFavori(urun);   // ara tabloda (favori) satır var mı?
+    const favorideMi = await ben.hasFavori(urun);
     if (favorideMi) {
-      await ben.removeFavori(urun);   // varsa sil
+      await ben.removeFavori(urun);
     } else {
-      await ben.addFavori(urun);      // yoksa ekle
+      await ben.addFavori(urun);
     }
-    res.json({ favori: !favorideMi });  // yeni durum: önceden favorideyse artık değil
+    res.json({ favori: !favorideMi });
   } catch (hata) {
     next(hata);
   }
@@ -618,8 +560,6 @@ async function favorilerim(req, res, next) {
   }
 }
 
-// ================= HESAP BİLGİLERİM =================
-// Teslimat bilgileri (alışverişte tekrar sorulmaz) ve mağaza bilgileri
 async function bilgilerim(req, res, next) {
   try {
     const ben = await beniBul(req);
@@ -629,8 +569,6 @@ async function bilgilerim(req, res, next) {
   }
 }
 
-// Teslimat bilgilerinde sorun varsa hata mesajını, yoksa null döndürür.
-// Alanlar boş bırakılabilir ama yazılmışsa ödeme sayfasındaki kurallar geçerli: ödemede bir daha kontrol edilmiyor.
 function bilgiHatasi(form) {
   if (form.telefon != "" && !girdi.telefonMu(form.telefon)) {
     return "Telefon numarası 05xx xxx xx xx şeklinde olmalı.";
@@ -647,9 +585,6 @@ function bilgiHatasi(form) {
   return null;
 }
 
-// Mağaza adı: mağazası yoksa bu formdan yazılamaz (başvuru gerekir).
-// Mağazası varsa değiştirebilir ama boş bırakamaz ve başkasının adını alamaz.
-// { hata } ya da { ad } döndürür.
 async function yeniMagazaAdi(req, ben) {
   if (!ben.magazaAdi) {
     return { ad: ben.magazaAdi };
@@ -659,7 +594,7 @@ async function yeniMagazaAdi(req, ben) {
     return { hata: "Mağaza adı en az 3 karakter olmalı." };
   }
   if (yeniAd === ben.magazaAdi) {
-    return { ad: ben.magazaAdi };   // değişmedi
+    return { ad: ben.magazaAdi };
   }
   const alinmis = await magaza.magazaAdiAlinmis(yeniAd, ben.id);
   if (alinmis) {
@@ -690,7 +625,6 @@ async function bilgilerimKaydet(req, res, next) {
       return res.redirect("/hesap/bilgilerim");
     }
 
-    // Şehir ve hakkında mağaza sayfasında görünür; mağazası olmayanın formunda bu alanlar yok
     let sehir = ben.sehir;
     let hakkinda = ben.hakkinda;
     if (ben.magazaAdi) {

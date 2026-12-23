@@ -11,7 +11,6 @@
   <% if (!urun.onayli) { %><div class="bilgi uyari"><i class="bi bi-hourglass-split"></i> Bu ürün yönetici onayı bekliyor, şu an sadece sen görüyorsun.</div><% } %>
 
   <div class="row g-4 g-lg-5">
-    <!-- SOL: resim -->
     <div class="col-md-6">
       <div class="urun-buyuk-resim">
         <img src="<%= urun.resim %>" alt="<%= urun.baslik %>">
@@ -19,7 +18,6 @@
       </div>
     </div>
 
-    <!-- SAĞ: bilgiler ve sipariş -->
     <div class="col-md-6">
       <a href="/magaza/<%= satici.kullaniciAdi %>" class="urun-magaza-ust"><i class="bi bi-shop"></i> <%= satici.magazaAdi || satici.kullaniciAdi %></a>
       <h1 class="urun-baslik"><%= urun.baslik %></h1>
@@ -30,7 +28,6 @@
       </div>
       <div class="buyuk-fiyat mb-3"><%= tl(urun.fiyat) %></div>
 
-      <!-- Örgüye özel bilgiler -->
       <div class="orgu-bilgi">
         <a href="/urunler?iplik=<%= encodeURIComponent(urun.iplik) %>"><i class="bi bi-bullseye"></i> <span><small>İplik</small><%= urun.iplik %></span></a>
         <span><i class="bi bi-hourglass-split"></i> <span><small>Hazırlanma</small><%= urun.hazirlikGunu %> günde örülür</span></span>
@@ -39,7 +36,6 @@
 
       <% if (urun.aciklama) { %><p class="urun-aciklama"><%= urun.aciklama %></p><% } %>
 
-      <!-- Sepete ekle: misafir de ekleyebilir. Sepet tarayıcıda tutulur (public/js/site.js) -->
       <div class="siparis-kutu">
         <% if (kendiUrunum) { %>
           <p class="mb-2">Bu senin ürünün. Stok: <b><%= urun.stok %></b></p>
@@ -56,7 +52,6 @@
           <div class="d-flex gap-2">
             <button type="button" class="btn-turuncu buyuk flex-grow-1" data-sepete-ekle="<%= urun.id %>" data-stok="<%= urun.stok %>"><i class="bi bi-bag-plus"></i> Sepete ekle</button>
             <% if (kullanici && kullanici.id !== urun.kullaniciId) { %>
-              <!-- Kendi ürününü favorilemek anlamsız: satıcıya kalp gösterilmez (kartlarda da böyle) -->
               <button type="button" class="kalp buyuk-kalp" data-favori="<%= urun.id %>" aria-label="Favorilere ekle"><i class="bi bi-heart"></i></button>
             <% } %>
           </div>
@@ -64,7 +59,6 @@
         <% } %>
       </div>
 
-      <!-- Satıcı kartı -->
       <a href="/magaza/<%= satici.kullaniciAdi %>" class="satici-kart">
         <span class="avatar"><%= satici.kullaniciAdi[0].toUpperCase() %></span>
         <span class="min-w-0">
@@ -76,7 +70,6 @@
     </div>
   </div>
 
-  <!-- Yorumlar -->
   <h2 class="bolum-baslik" id="yorumlar">Yorumlar <span class="soluk fs-6">(<%= yorumlar.length %>)</span></h2>
   <div class="row g-4">
     <div class="col-lg-7 d-grid gap-2 align-content-start">
@@ -85,11 +78,9 @@
     </div>
     <div class="col-lg-5">
       <% if (yorumYazabilir) { %>
-        <!-- Sadece bu ürünü teslim almış üye yorum yazabilir -->
         <form action="/hesap/yorum/<%= urun.id %>" method="post" class="kutu">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <div class="fw-semibold mb-1"><%= benimYorum ? 'Yorumunu güncelle' : 'Bu ürünü değerlendir' %></div>
-          <!-- Yıldızlar: 5 tane radio butonu. CSS ile yıldız gibi görünüyor (sağdan sola dizili) -->
           <div class="yildiz-sec">
             <% for (let p = 5; p >= 1; p--) { %>
               <input type="radio" name="puan" value="<%= p %>" id="puan-<%= p %>" <%= benimYorum && benimYorum.puan === p ? 'checked' : '' %> required>

@@ -1,6 +1,5 @@
 <%- include('partials/ust') %>
 
-<!-- Vitrin -->
 <section class="vitrin">
   <div class="vitrin-yazi">
     <span class="el-yazisi">şişten, tığdan, gönülden...</span>
@@ -20,7 +19,6 @@
   <a href="/duyuru/<%= sonDuyuru.slug %>" class="duyuru-serit"><i class="bi bi-megaphone"></i> <%= sonDuyuru.baslik %> <i class="bi bi-arrow-right ms-auto"></i></a>
 <% } %>
 
-<!-- Kategoriler -->
 <h2 class="bolum-baslik">Kategoriler</h2>
 <div class="kategori-izgara">
   <% kategoriler.forEach(k => { %>
@@ -57,7 +55,6 @@
 </div>
 
 <% if (!kullanici) { %>
-  <!-- Misafirlere üye olmanın ne kazandıracağını anlatan şerit -->
   <div class="davet-serit mt-5">
     <div>
       <div class="el-yazisi">Şişlerin boş durmasın!</div>

@@ -1,4 +1,3 @@
-<%# Yorum kartı. y = yorum. urunGoster: true ise ürünün resmi ve adı da gösterilir (ana sayfa, mağaza) %>
 <div class="yorum">
   <% if (urunGoster && y.urun) { %>
     <a href="/urun/<%= y.urun.slug %>"><img src="<%= y.urun.resim %>" alt="" class="mini-resim"></a>

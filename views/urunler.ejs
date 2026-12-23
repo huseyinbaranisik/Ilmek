@@ -6,7 +6,6 @@
   </div>
 </div>
 
-<!-- İplik türü çipleri: tıklanınca adrese ?iplik=Alpaka eklenir (diğer seçimler korunur) -->
 <div class="iplik-cipleri">
   <a href="?sirala=<%= sirala %>&min=<%= min %>&max=<%= max %>" class="<%= !iplik ? 'aktif' : '' %>">Bütün iplikler</a>
   <% IPLIKLER.forEach(i => { %>
@@ -14,7 +13,6 @@
   <% }) %>
 </div>
 
-<!-- Sıralama ve fiyat aralığı: GET formu, değerler adreste görünür (?sirala=ucuz&min=100&max=500) -->
 <form method="get" class="suzgec">
   <% if (iplik) { %><input type="hidden" name="iplik" value="<%= iplik %>"><% } %>
   <label class="kucuk soluk" for="sirala">Sırala</label>
@@ -38,7 +36,6 @@
   <div class="bos-durum"><i class="bi bi-basket"></i><p>Bu seçime uygun örgü yok.</p></div>
 <% } %>
 
-<!-- Sayfalama: diğer seçimler (iplik, sıralama, fiyat) adreste korunur -->
 <% if (sayfaSayisi > 1) { %>
   <% const adres = (s) => '?sayfa=' + s + '&sirala=' + sirala + '&min=' + min + '&max=' + max + (iplik ? '&iplik=' + encodeURIComponent(iplik) : ''); %>
   <nav class="sayfalama" aria-label="Sayfalar">
